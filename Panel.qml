@@ -411,14 +411,6 @@ Panel {
               onClicked: root.save({ naturalSwipe: root.get("naturalSwipe") !== true })
             }
 
-            Text {
-              width: parent.width
-              text: "The click method is in OmaControl or ~/.config/hypr/input.lua."
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
-            }
           }
         }
       }
