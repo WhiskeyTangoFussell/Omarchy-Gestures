@@ -108,7 +108,7 @@ two tools writing one setting fight. The panel has these touchpad settings:
 
 ## Using it
 
-Click the 󰠡 icon in the bar to open the panel. **Use Omarchy Gestures**
+Click the 󰝃 icon in the bar to open the panel. **Use Omarchy Gestures**
 switches between your map and Omarchy's defaults, and **Apply** writes the
 config and reloads Hyprland.
 

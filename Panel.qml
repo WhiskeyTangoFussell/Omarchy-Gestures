@@ -136,7 +136,7 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "󰠡"
+    text: "󰝃"
     tooltipText: Model.summary(root.get)
     // Left click opens the panel. Right click does nothing, so a stray click
     // never switches gestures off.
@@ -187,7 +187,7 @@ Panel {
 
             Text {
               id: heroIcon
-              text: "󰠡"
+              text: "󰝃"
               color: root.gesturesOn ? root.foreground : root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.display
