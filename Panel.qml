@@ -471,28 +471,127 @@ Panel {
       fontFamily: root.fontFamily
     }
 
-    // One dropdown per direction: Omarchy's own map puts different actions on
-    // up and down. Matching halves of a follow-your-fingers action are joined
-    // into one continuous gesture by omarchy-gestures-apply.
+    // One dropdown per axis (left/right, up/down) whose choice covers both
+    // directions, or two when split. Matching halves of a follow-your-fingers
+    // action are joined into one continuous gesture by omarchy-gestures-apply.
     Repeater {
-      model: [
-        { label: "Swipe ←", slot: 0 },
-        { label: "Swipe →", slot: 1 },
-        { label: "Swipe ↑", slot: 2 },
-        { label: "Swipe ↓", slot: 3 }
-      ]
+      model: Model.AXES
 
-      delegate: SettingDropdown {
+      delegate: Column {
+        id: axisColumn
+
         required property var modelData
+        readonly property string firstKey: "g" + fingerColumn.fingers + modelData.first
+        readonly property string secondKey: "g" + fingerColumn.fingers + modelData.second
+        readonly property string splitKey: "g" + fingerColumn.fingers + modelData.axis + "Split"
+        readonly property string joined: Model.pairValue(root.get(firstKey), root.get(secondKey))
+        readonly property bool isSplit: root.get(splitKey) === true || joined === ""
+
         width: fingerColumn.width
-        label: modelData.label
-        boundValue: root.get(Model.slotKeys(fingerColumn.fingers)[modelData.slot])
-        onPicked: function(v) {
-          var patch = {}
-          patch[Model.slotKeys(fingerColumn.fingers)[modelData.slot]] = v
-          root.save(patch)
+        spacing: Style.space(10)
+
+        // Joined: one choice for both directions, with Split beside its label.
+        Column {
+          visible: !axisColumn.isSplit
+          width: parent.width
+          spacing: Style.spacing.labelGap
+
+          AxisLabel {
+            text: axisColumn.modelData.label
+            linkText: "Split"
+            onLinkClicked: {
+              var patch = {}
+              patch[axisColumn.splitKey] = true
+              root.save(patch)
+            }
+          }
+
+          SettingDropdown {
+            width: parent.width
+            showLabel: false
+            actionOptions: Model.PAIR_ACTIONS
+            boundValue: axisColumn.joined
+            onPicked: function(v) { root.save(Model.pairPatch(axisColumn.firstKey, axisColumn.secondKey, v)) }
+          }
+        }
+
+        // Split: one choice per direction, with Join beside the first label.
+        Repeater {
+          model: axisColumn.isSplit ? [0, 1] : []
+
+          delegate: Column {
+            id: halfColumn
+
+            required property int modelData
+            readonly property string key: modelData === 0 ? axisColumn.firstKey : axisColumn.secondKey
+
+            width: axisColumn.width
+            spacing: Style.spacing.labelGap
+
+            AxisLabel {
+              text: "Swipe " + axisColumn.modelData.arrows[halfColumn.modelData]
+              linkText: halfColumn.modelData === 0 ? "Join" : ""
+              onLinkClicked: {
+                var patch = Model.pairPatch(axisColumn.firstKey, axisColumn.secondKey,
+                                            Model.joinValue(root.get(axisColumn.firstKey)))
+                patch[axisColumn.splitKey] = false
+                root.save(patch)
+              }
+            }
+
+            SettingDropdown {
+              width: parent.width
+              showLabel: false
+              boundValue: root.get(halfColumn.key)
+              onPicked: function(v) {
+                var patch = {}
+                patch[halfColumn.key] = v
+                root.save(patch)
+              }
+            }
+          }
         }
       }
+    }
+  }
+
+  // A dropdown's label with an optional faded link before it (Split, Join).
+  component AxisLabel: Row {
+    id: axisLabel
+
+    property string text: ""
+    property string linkText: ""
+    signal linkClicked()
+
+    spacing: Style.space(8)
+
+    Text {
+      visible: axisLabel.linkText !== ""
+      textFormat: Text.PlainText
+      text: axisLabel.linkText
+      color: linkArea.containsMouse ? Qt.darker(root.foreground, 1.4) : root.dim
+      opacity: linkArea.containsMouse ? 1.0 : 0.7
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.underline: linkArea.containsMouse
+
+      MouseArea {
+        id: linkArea
+        anchors.fill: parent
+        anchors.margins: -Style.space(4)
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: axisLabel.linkClicked()
+      }
+    }
+
+    Text {
+      textFormat: Text.PlainText
+      text: axisLabel.text
+      color: Qt.darker(root.foreground, 1.4)
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.bold: true
     }
   }
 

@@ -54,7 +54,11 @@
       "g3Mod2Right": "none",
       "g4Mod2Key": "none",
       "g4Mod2Left": "none",
-      "g4Mod2Right": "none"
+      "g4Mod2Right": "none",
+      "g3HSplit": false,
+      "g3VSplit": false,
+      "g4HSplit": false,
+      "g4VSplit": false
     },
     "schema": [
       {
@@ -583,6 +587,34 @@
         ],
         "defaultValue": "none",
         "description": "What a swipe does while the second key is held."
+      },
+      {
+        "key": "g3HSplit",
+        "type": "boolean",
+        "label": "Three Fingers · Split Left And Right",
+        "defaultValue": false,
+        "description": "Show swipe left and right as two separate choices."
+      },
+      {
+        "key": "g3VSplit",
+        "type": "boolean",
+        "label": "Three Fingers · Split Up And Down",
+        "defaultValue": false,
+        "description": "Show swipe up and down as two separate choices."
+      },
+      {
+        "key": "g4HSplit",
+        "type": "boolean",
+        "label": "Four Fingers · Split Left And Right",
+        "defaultValue": false,
+        "description": "Show swipe left and right as two separate choices."
+      },
+      {
+        "key": "g4VSplit",
+        "type": "boolean",
+        "label": "Four Fingers · Split Up And Down",
+        "defaultValue": false,
+        "description": "Show swipe up and down as two separate choices."
       }
     ]
   }

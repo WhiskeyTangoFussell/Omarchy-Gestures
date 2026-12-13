@@ -137,7 +137,14 @@ var DEFAULTS = {
   g3Mod2Right: "none",
   g4Mod2Key: "none",
   g4Mod2Left: "none",
-  g4Mod2Right: "none"
+  g4Mod2Right: "none",
+
+  // Whether a finger count's left/right (H) or up/down (V) swipes show as two
+  // dropdowns. Pairs that can't be one choice show split whatever this says.
+  g3HSplit: false,
+  g3VSplit: false,
+  g4HSplit: false,
+  g4VSplit: false
 }
 
 var GESTURE_KEYS = ["Left", "Right", "Up", "Down"]
@@ -147,6 +154,48 @@ function defaultFor(key) {
 }
 
 // Settings keys for one finger count: left, right, up, down.
+// The two swipe axes, each a pair of settings keys (one per direction) shown
+// as one dropdown unless split.
+var AXES = [
+  { axis: "H", first: "Left", second: "Right", label: "Swipe ← →", arrows: ["←", "→"] },
+  { axis: "V", first: "Up",   second: "Down",  label: "Swipe ↑ ↓", arrows: ["↑", "↓"] }
+]
+
+// Choices for a joined pair. Previous Tab and Next Tab become Switch Tabs
+// (previous on the first direction, next on the second); everything else is
+// the same action both ways.
+var PAIR_ACTIONS = (function () {
+  var out = []
+  for (var i = 0; i < ACTIONS.length; i++) {
+    var a = ACTIONS[i]
+    if (a.value === "tab_prev") out.push({ value: "tabs", label: "Switch Tabs" })
+    else if (a.value !== "tab_next") out.push(a)
+  }
+  return out
+})()
+
+// The joined choice for a pair of directions, or "" when they differ in a
+// way one choice can't say.
+function pairValue(first, second) {
+  if (first === "tab_prev" && second === "tab_next") return "tabs"
+  if (first === second && first !== "tab_prev" && first !== "tab_next") return first
+  return ""
+}
+
+// What to save for a joined choice on a pair of settings keys.
+function pairPatch(firstKey, secondKey, value) {
+  var patch = {}
+  patch[firstKey] = value === "tabs" ? "tab_prev" : value
+  patch[secondKey] = value === "tabs" ? "tab_next" : value
+  return patch
+}
+
+// The joined choice to use when a split pair is joined again: the first
+// direction's action, with a tab step becoming Switch Tabs.
+function joinValue(first) {
+  return (first === "tab_prev" || first === "tab_next") ? "tabs" : first
+}
+
 function slotKeys(fingers) {
   var keys = []
   for (var i = 0; i < GESTURE_KEYS.length; i++) keys.push("g" + fingers + GESTURE_KEYS[i])
