@@ -62,12 +62,12 @@ your fingers.
 
 ## Swipes with a key held
 
-Three and four fingers each have two key slots, **Key** and **Second Key**
-(None, Shift, Ctrl or Alt), each with a left and a right swipe that only fire
-while that key is held, with the same actions as plain swipes. So one finger
-count can have, say, Shift + swipe and Ctrl + swipe. Hyprland keeps them apart
-from the plain swipes on the same fingers, so all of them work at once. A
-Second Key that repeats the first one is ignored, and the panel says so.
+Three and four fingers each have swipes that only fire while **Shift** or
+**Ctrl** is held, left/right and up/down, with the same actions, Split and
+Merge as the plain swipes. Hyprland keeps them apart from the plain swipes on
+the same fingers, so all of them work at once. Settings saved by older
+versions, with a Key and Second Key, move over on their own (an Alt slot is
+dropped).
 
 By default **Shift + four-finger swipe ← →** moves the focused window to the
 previous or next workspace, beside the plain four-finger swipe that switches
@@ -119,7 +119,7 @@ for left and right and one for up and down, each covering both directions
 at the right of a label to set each direction on its own, and **Merge** to
 put them back. Then two sections that open with a click:
 
-- **Modifiers**: the swipes with a key held, two keys for each finger count.
+- **Modifiers**: Shift + swipe and Ctrl + swipe for each finger count.
 - **Settings**: Natural Scrolling and Natural Swiping, then the distance per tab,
   which shows only while a swipe is set to Previous Tab or Next Tab.
 

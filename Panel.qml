@@ -35,7 +35,7 @@ Panel {
       for (var i = 0; i < keys.length; i++) {
         if (get(keys[i]) === "workspace") return true
       }
-      if (Model.modSlotValues(get, n).indexOf("workspace") >= 0) return true
+      if (Model.modValues(get, n).indexOf("workspace") >= 0) return true
     }
     return false
   }
@@ -46,7 +46,7 @@ Panel {
     var fingerCounts = [3, 4]
     for (var f = 0; f < fingerCounts.length; f++) {
       var values = Model.slotKeys(fingerCounts[f]).map(function (k) { return get(k) })
-        .concat(Model.modSlotValues(get, fingerCounts[f]))
+        .concat(Model.modValues(get, fingerCounts[f]))
       for (var i = 0; i < values.length; i++) {
         if (values[i] === "tab_prev" || values[i] === "tab_next") return true
       }
@@ -140,7 +140,16 @@ Panel {
   // the shell first hands them over: a freshly enabled widget starts with an
   // empty object, so applying only at Component.onCompleted would write the
   // defaults and never revisit them. The debounce collapses the burst.
-  onSettingsChanged: applyDebounce.restart()
+  onSettingsChanged: {
+    // Settings from before the Shift and Ctrl rows move to them once.
+    var moved = root.live ? Model.migrated(root.settings) : null
+    if (moved) {
+      root.settings = moved
+      root.bar.shell.updateEntryInline(root.moduleName, moved)
+      return
+    }
+    applyDebounce.restart()
+  }
 
   // A fresh install, or a generated file removed by something else, heals
   // itself without the user ever opening the panel.
@@ -355,7 +364,7 @@ Panel {
 
             Text {
               width: parent.width
-              text: "Swipes that fire only while a key is held. Pick the key for each finger count, then what left and right do."
+              text: "Swipes that fire only while Shift or Ctrl is held. They work alongside the plain swipes above."
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
@@ -477,80 +486,9 @@ Panel {
     Repeater {
       model: Model.AXES
 
-      delegate: Column {
-        id: axisColumn
-
-        required property var modelData
-        readonly property string firstKey: "g" + fingerColumn.fingers + modelData.first
-        readonly property string secondKey: "g" + fingerColumn.fingers + modelData.second
-        readonly property string splitKey: "g" + fingerColumn.fingers + modelData.axis + "Split"
-        readonly property string joined: Model.pairValue(root.get(firstKey), root.get(secondKey))
-        readonly property bool isSplit: root.get(splitKey) === true || joined === ""
-
+      delegate: AxisPicker {
         width: fingerColumn.width
-        spacing: Style.space(10)
-
-        // Joined: one choice for both directions, with Split at the right of its label.
-        Column {
-          visible: !axisColumn.isSplit
-          width: parent.width
-          spacing: Style.spacing.labelGap
-
-          AxisLabel {
-            text: axisColumn.modelData.label
-            linkText: "Split"
-            onLinkClicked: {
-              var patch = {}
-              patch[axisColumn.splitKey] = true
-              root.save(patch)
-            }
-          }
-
-          SettingDropdown {
-            width: parent.width
-            showLabel: false
-            actionOptions: Model.PAIR_ACTIONS
-            boundValue: axisColumn.joined
-            onPicked: function(v) { root.save(Model.pairPatch(axisColumn.firstKey, axisColumn.secondKey, v)) }
-          }
-        }
-
-        // Split: one choice per direction, with Merge at the right of the first label.
-        Repeater {
-          model: axisColumn.isSplit ? [0, 1] : []
-
-          delegate: Column {
-            id: halfColumn
-
-            required property int modelData
-            readonly property string key: modelData === 0 ? axisColumn.firstKey : axisColumn.secondKey
-
-            width: axisColumn.width
-            spacing: Style.spacing.labelGap
-
-            AxisLabel {
-              text: "Swipe " + axisColumn.modelData.arrows[halfColumn.modelData]
-              linkText: halfColumn.modelData === 0 ? "Merge" : ""
-              onLinkClicked: {
-                var patch = Model.pairPatch(axisColumn.firstKey, axisColumn.secondKey,
-                                            Model.joinValue(root.get(axisColumn.firstKey)))
-                patch[axisColumn.splitKey] = false
-                root.save(patch)
-              }
-            }
-
-            SettingDropdown {
-              width: parent.width
-              showLabel: false
-              boundValue: root.get(halfColumn.key)
-              onPicked: function(v) {
-                var patch = {}
-                patch[halfColumn.key] = v
-                root.save(patch)
-              }
-            }
-          }
-        }
+        prefix: "g" + fingerColumn.fingers
       }
     }
   }
@@ -606,7 +544,7 @@ Panel {
     }
   }
 
-  // One finger count's swipes with a key held: the key, then left and right.
+  // One finger count's swipes with Shift or Ctrl held, both axes each.
   component ModColumn: Column {
     id: modColumn
 
@@ -621,64 +559,105 @@ Panel {
       fontFamily: root.fontFamily
     }
 
-    // Two key slots, Key and Second Key, each with its own left and right.
     Repeater {
-      model: [
-        { slot: "Mod",  label: "Key" },
-        { slot: "Mod2", label: "Second Key" }
-      ]
+      model: Model.MODIFIERS
 
       delegate: Column {
-        id: slotColumn
+        id: modRows
 
         required property var modelData
-        readonly property string prefix: "g" + modColumn.fingers + modelData.slot
-        readonly property string modKey: root.get(prefix + "Key")
-        readonly property bool repeatsFirst: modelData.slot === "Mod2" && modKey !== "none"
-          && modKey === root.get("g" + modColumn.fingers + "ModKey")
 
         width: modColumn.width
         spacing: Style.space(10)
 
-        SettingDropdown {
-          width: slotColumn.width
-          label: slotColumn.modelData.label
-          actionOptions: Model.MOD_KEYS
-          boundValue: slotColumn.modKey
-          onPicked: function(v) {
-            var patch = {}
-            patch[slotColumn.prefix + "Key"] = v
+        Repeater {
+          model: Model.AXES
+
+          delegate: AxisPicker {
+            width: modRows.width
+            prefix: "g" + modColumn.fingers + modRows.modelData.name
+            labelPrefix: modRows.modelData.label + " + "
+          }
+        }
+      }
+    }
+  }
+
+  // One axis (left/right or up/down) of swipes: one dropdown whose choice
+  // covers both directions, or two when split.
+  component AxisPicker: Column {
+    id: axisColumn
+
+    // Settings key prefix ("g3", or "g3Shift" for a key-held row), the axis
+    // (an entry of Model.AXES), and text put before each label ("Shift + ").
+    required property string prefix
+    required property var modelData
+    property string labelPrefix: ""
+    readonly property string firstKey: prefix + modelData.first
+    readonly property string secondKey: prefix + modelData.second
+    readonly property string splitKey: prefix + modelData.axis + "Split"
+    readonly property string joined: Model.pairValue(root.get(firstKey), root.get(secondKey))
+    readonly property bool isSplit: root.get(splitKey) === true || joined === ""
+
+    spacing: Style.space(10)
+
+    // Joined: one choice for both directions, with Split at the right of its label.
+    Column {
+      visible: !axisColumn.isSplit
+      width: parent.width
+      spacing: Style.spacing.labelGap
+
+      AxisLabel {
+        text: axisColumn.labelPrefix + axisColumn.modelData.label
+        linkText: "Split"
+        onLinkClicked: {
+          var patch = {}
+          patch[axisColumn.splitKey] = true
+          root.save(patch)
+        }
+      }
+
+      SettingDropdown {
+        width: parent.width
+        showLabel: false
+        actionOptions: Model.PAIR_ACTIONS
+        boundValue: axisColumn.joined
+        onPicked: function(v) { root.save(Model.pairPatch(axisColumn.firstKey, axisColumn.secondKey, v)) }
+      }
+    }
+
+    // Split: one choice per direction, with Merge at the right of the first label.
+    Repeater {
+      model: axisColumn.isSplit ? [0, 1] : []
+
+      delegate: Column {
+        id: halfColumn
+
+        required property int modelData
+        readonly property string key: modelData === 0 ? axisColumn.firstKey : axisColumn.secondKey
+
+        width: axisColumn.width
+        spacing: Style.spacing.labelGap
+
+        AxisLabel {
+          text: axisColumn.labelPrefix + "Swipe " + axisColumn.modelData.arrows[halfColumn.modelData]
+          linkText: halfColumn.modelData === 0 ? "Merge" : ""
+          onLinkClicked: {
+            var patch = Model.pairPatch(axisColumn.firstKey, axisColumn.secondKey,
+                                        Model.joinValue(root.get(axisColumn.firstKey)))
+            patch[axisColumn.splitKey] = false
             root.save(patch)
           }
         }
 
-        Text {
-          visible: slotColumn.repeatsFirst
-          width: slotColumn.width
-          text: "Same key as Key above, so these swipes are ignored. Pick a different key."
-          color: root.dim
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.caption
-          wrapMode: Text.WordWrap
-        }
-
-        Repeater {
-          model: [
-            { arrow: "←", side: "Left" },
-            { arrow: "→", side: "Right" }
-          ]
-
-          delegate: SettingDropdown {
-            required property var modelData
-            visible: slotColumn.modKey !== "none" && !slotColumn.repeatsFirst
-            width: slotColumn.width
-            label: Model.modKeyLabel(slotColumn.modKey) + " + Swipe " + modelData.arrow
-            boundValue: root.get(slotColumn.prefix + modelData.side)
-            onPicked: function(v) {
-              var patch = {}
-              patch[slotColumn.prefix + modelData.side] = v
-              root.save(patch)
-            }
+        SettingDropdown {
+          width: parent.width
+          showLabel: false
+          boundValue: root.get(halfColumn.key)
+          onPicked: function(v) {
+            var patch = {}
+            patch[halfColumn.key] = v
+            root.save(patch)
           }
         }
       }

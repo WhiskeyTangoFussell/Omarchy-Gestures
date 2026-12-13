@@ -51,36 +51,51 @@ var VERSION = "2.0.1"
 // beside the version. Update it when retesting on a newer Omarchy.
 var OMARCHY_TARGET = "4.6.1"
 
-// The key held for a key-modified swipe.
-var MOD_KEYS = [
-  { value: "none",  label: "None" },
-  { value: "shift", label: "Shift" },
-  { value: "ctrl",  label: "Ctrl" },
-  { value: "alt",   label: "Alt" }
+// The keys a swipe can be held with. Each gets its own four directions per
+// finger count: settings keys g3ShiftLeft, g4CtrlUp and so on.
+var MODIFIERS = [
+  { name: "Shift", label: "Shift" },
+  { name: "Ctrl",  label: "Ctrl" }
 ]
 
-// Settings key prefixes for the key slots: "Mod" (Key) and "Mod2" (Second Key).
-var MOD_SLOTS = ["Mod", "Mod2"]
-
-// Every action a finger count's key-held swipes are set to, skipping slots
-// with no key and a second slot that repeats the first slot's key.
-function modSlotValues(get, fingers) {
+// Every action a finger count's key-held swipes are set to.
+function modValues(get, fingers) {
   var out = []
-  var first = get("g" + fingers + "ModKey")
-  for (var i = 0; i < MOD_SLOTS.length; i++) {
-    var m = MOD_SLOTS[i]
-    var key = get("g" + fingers + m + "Key")
-    if (key === "none" || (m === "Mod2" && key === first)) continue
-    out.push(get("g" + fingers + m + "Left"), get("g" + fingers + m + "Right"))
+  for (var m = 0; m < MODIFIERS.length; m++) {
+    for (var d = 0; d < GESTURE_KEYS.length; d++) {
+      out.push(get("g" + fingers + MODIFIERS[m].name + GESTURE_KEYS[d]))
+    }
   }
   return out
 }
 
-function modKeyLabel(value) {
-  for (var i = 0; i < MOD_KEYS.length; i++) {
-    if (MOD_KEYS[i].value === value) return MOD_KEYS[i].label
+// Settings saved before the Shift and Ctrl rows had a Key and a Second Key
+// slot, each with left and right. Returns the settings moved to the new keys
+// with the old ones dropped, or null when there is nothing to move. Alt had no
+// row to move to and is dropped. The first slot wins when both used one key.
+var LEGACY_MOD_KEYS = ["ModKey", "ModLeft", "ModRight", "Mod2Key", "Mod2Left", "Mod2Right"]
+
+function migrated(settings) {
+  var found = false
+  for (var k in settings) {
+    if (settings.hasOwnProperty(k) && /^g[34]Mod2?(Key|Left|Right)$/.test(k)) { found = true; break }
   }
-  return "Key"
+  if (!found) return null
+  var out = Object.assign({}, settings)
+  var fingerCounts = [3, 4]
+  for (var f = 0; f < fingerCounts.length; f++) {
+    var n = fingerCounts[f]
+    var slots = ["Mod", "Mod2"]
+    for (var s = 0; s < slots.length; s++) {
+      var key = settings["g" + n + slots[s] + "Key"]
+      var name = key === "shift" ? "Shift" : key === "ctrl" ? "Ctrl" : ""
+      if (!name || out.hasOwnProperty("g" + n + name + "Left")) continue
+      out["g" + n + name + "Left"] = settings["g" + n + slots[s] + "Left"] || "none"
+      out["g" + n + name + "Right"] = settings["g" + n + slots[s] + "Right"] || "none"
+    }
+    for (var l = 0; l < LEGACY_MOD_KEYS.length; l++) delete out["g" + n + LEGACY_MOD_KEYS[l]]
+  }
+  return out
 }
 
 // How far a continuous workspace slide travels. Hyprland's default walks only
@@ -120,31 +135,41 @@ var DEFAULTS = {
   g4Up: "none",
   g4Down: "fullscreen",
 
-  // Swipes with a key held, left and right only. Shift + four fingers moves
-  // the focused window to the previous / next workspace, beside the plain
-  // four-finger swipe that switches workspace.
-  g3ModKey: "none",
-  g3ModLeft: "none",
-  g3ModRight: "none",
-  g4ModKey: "shift",
-  g4ModLeft: "move_to_workspace",
-  g4ModRight: "move_to_workspace",
+  // Swipes with Shift or Ctrl held, four directions each. Shift + four
+  // fingers left/right moves the focused window to the previous / next
+  // workspace, beside the plain four-finger swipe that switches workspace.
+  g3ShiftLeft: "none",
+  g3ShiftRight: "none",
+  g3ShiftUp: "none",
+  g3ShiftDown: "none",
+  g3CtrlLeft: "none",
+  g3CtrlRight: "none",
+  g3CtrlUp: "none",
+  g3CtrlDown: "none",
 
-  // A second key slot per finger count, so two keys can each have their own
-  // left and right swipes (say Shift and Ctrl).
-  g3Mod2Key: "none",
-  g3Mod2Left: "none",
-  g3Mod2Right: "none",
-  g4Mod2Key: "none",
-  g4Mod2Left: "none",
-  g4Mod2Right: "none",
+  g4ShiftLeft: "move_to_workspace",
+  g4ShiftRight: "move_to_workspace",
+  g4ShiftUp: "none",
+  g4ShiftDown: "none",
+  g4CtrlLeft: "none",
+  g4CtrlRight: "none",
+  g4CtrlUp: "none",
+  g4CtrlDown: "none",
 
   // Whether a finger count's left/right (H) or up/down (V) swipes show as two
   // dropdowns. Pairs that can't be one choice show split whatever this says.
   g3HSplit: false,
   g3VSplit: false,
   g4HSplit: false,
-  g4VSplit: false
+  g4VSplit: false,
+  g3ShiftHSplit: false,
+  g3ShiftVSplit: false,
+  g3CtrlHSplit: false,
+  g3CtrlVSplit: false,
+  g4ShiftHSplit: false,
+  g4ShiftVSplit: false,
+  g4CtrlHSplit: false,
+  g4CtrlVSplit: false
 }
 
 var GESTURE_KEYS = ["Left", "Right", "Up", "Down"]

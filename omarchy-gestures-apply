@@ -262,19 +262,22 @@ read -r -d '' DEFAULTS <<'JSON'
   "g4Up": "none",
   "g4Down": "fullscreen",
 
-  "g3ModKey": "none",
-  "g3ModLeft": "none",
-  "g3ModRight": "none",
-  "g4ModKey": "shift",
-  "g4ModLeft": "move_to_workspace",
-  "g4ModRight": "move_to_workspace",
-
-  "g3Mod2Key": "none",
-  "g3Mod2Left": "none",
-  "g3Mod2Right": "none",
-  "g4Mod2Key": "none",
-  "g4Mod2Left": "none",
-  "g4Mod2Right": "none"
+  "g3ShiftLeft": "none",
+  "g3ShiftRight": "none",
+  "g3ShiftUp": "none",
+  "g3ShiftDown": "none",
+  "g3CtrlLeft": "none",
+  "g3CtrlRight": "none",
+  "g3CtrlUp": "none",
+  "g3CtrlDown": "none",
+  "g4ShiftLeft": "move_to_workspace",
+  "g4ShiftRight": "move_to_workspace",
+  "g4ShiftUp": "none",
+  "g4ShiftDown": "none",
+  "g4CtrlLeft": "none",
+  "g4CtrlRight": "none",
+  "g4CtrlUp": "none",
+  "g4CtrlDown": "none"
 }
 JSON
 
@@ -288,6 +291,23 @@ if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$INPUT"; then
   echo "omarchy-gestures-apply: settings are not a JSON object" >&2
   exit 1
 fi
+
+# Settings saved before the Shift and Ctrl rows used a Key and a Second Key
+# slot, left and right only. Move them to the new keys (the first slot wins
+# when both used one key; Alt is dropped) and drop the old ones.
+INPUT="$(jq -c '
+  . as $in
+  | reduce (3, 4) as $n (.;
+      reduce ("Mod", "Mod2") as $slot (.;
+        ($in["g\($n)\($slot)Key"] // "") as $key
+        | (if $key == "shift" then "Shift" elif $key == "ctrl" then "Ctrl" else "" end) as $name
+        | if $name == "" or has("g\($n)\($name)Left") then .
+          else .["g\($n)\($name)Left"] = ($in["g\($n)\($slot)Left"] // "none")
+             | .["g\($n)\($name)Right"] = ($in["g\($n)\($slot)Right"] // "none")
+          end)
+      | del(.["g\($n)ModKey"], .["g\($n)ModLeft"], .["g\($n)ModRight"],
+            .["g\($n)Mod2Key"], .["g\($n)Mod2Left"], .["g\($n)Mod2Right"]))
+' <<<"$INPUT")" || exit 1
 
 SETTINGS="$(jq -s '.[0] * .[1]' <<<"$DEFAULTS
 $INPUT")" || exit 1
@@ -309,39 +329,22 @@ for fi in 3 4; do
   for d in "${DIRS[@]}"; do
     ACTION[$fi,$d]="$(get "g${fi}${d}")"
   done
-  ACTION[$fi,ModLeft]=none
-  ACTION[$fi,ModRight]=none
 done
 
-# Swipes with a key held: three and four fingers, left and right, with Shift,
-# Ctrl or Alt, in two slots per finger count (Mod and Mod2). Hyprland keeps
-# them apart from the plain swipes on the same fingers, so all can be mapped
-# at once. A second slot with the same key as the first would register the
-# same gestures twice, so it is skipped.
-declare -A MODKEY
-MOD_SLOTS=(Mod Mod2)
-for fi in 3 4; do
-  for m in "${MOD_SLOTS[@]}"; do
-    case "$(get "g${fi}${m}Key")" in
-      shift) MODKEY[$fi,$m]=SHIFT ;;
-      ctrl)  MODKEY[$fi,$m]=CTRL ;;
-      alt)   MODKEY[$fi,$m]=ALT ;;
-      *)     MODKEY[$fi,$m]="" ;;
-    esac
-    ACTION[$fi,${m}Left]=none
-    ACTION[$fi,${m}Right]=none
-  done
-  if [[ -n ${MODKEY[$fi,Mod2]} && ${MODKEY[$fi,Mod2]} == "${MODKEY[$fi,Mod]}" ]]; then
-    MODKEY[$fi,Mod2]=""
-  fi
-  for m in "${MOD_SLOTS[@]}"; do
-    if [[ -n ${MODKEY[$fi,$m]} ]]; then
-      ACTION[$fi,${m}Left]="$(get "g${fi}${m}Left")"
-      ACTION[$fi,${m}Right]="$(get "g${fi}${m}Right")"
-    fi
+# Swipes with Shift or Ctrl held: three and four fingers, all four directions.
+# Hyprland keeps them apart from the plain swipes on the same fingers, so all
+# can be mapped at once.
+MODS=(Shift Ctrl)
+declare -A MOD_FLAG=([Shift]=SHIFT [Ctrl]=CTRL)
+SLOTS=("${DIRS[@]}")
+for m in "${MODS[@]}"; do
+  for d in "${DIRS[@]}"; do
+    SLOTS+=("$m$d")
+    for fi in 3 4; do
+      ACTION[$fi,$m$d]="$(get "g${fi}${m}${d}")"
+    done
   done
 done
-SLOTS=("${DIRS[@]}" ModLeft ModRight Mod2Left Mod2Right)
 
 # ---------------------------------------------------------------------------
 # Generate the block
@@ -539,9 +542,11 @@ if [[ $enabled == true ]]; then
   done
 
   for fi in 3 4; do
-    for m in "${MOD_SLOTS[@]}"; do
-      [[ -n ${MODKEY[$fi,$m]} ]] || continue
-      axis_gestures "$fi" horizontal left right "${ACTION[$fi,${m}Left]}" "${ACTION[$fi,${m}Right]}" "${MODKEY[$fi,$m]}"
+    for m in "${MODS[@]}"; do
+      for axis in "horizontal:Left:Right" "vertical:Up:Down"; do
+        IFS=: read -r combined lo hi <<<"$axis"
+        axis_gestures "$fi" "$combined" "${lo,,}" "${hi,,}" "${ACTION[$fi,$m$lo]}" "${ACTION[$fi,$m$hi]}" "${MOD_FLAG[$m]}"
+      done
     done
   done
 fi
