@@ -326,37 +326,6 @@ Panel {
             }
           }
 
-          // ---------- Workspace swipe ----------
-          Column {
-            width: parent.width
-            spacing: Style.space(10)
-            visible: root.workspaceSwipeMapped
-
-            PanelSectionHeader {
-              text: "WORKSPACE SWIPE"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-            }
-
-            SettingDropdown {
-              width: (parent.width - Style.space(18)) / 2
-              label: "Reaches"
-              actionOptions: Model.SWIPE_RANGES
-              boundValue: root.get("swipeRange")
-              onPicked: function(v) { root.save({ swipeRange: v }) }
-            }
-
-            Toggle {
-              width: parent.width
-              label: "Keep Swiping Without Lifting"
-              description: "Cross several workspaces in one motion instead of one per swipe."
-              checked: root.get("swipeForever") === true
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              onClicked: root.save({ swipeForever: root.get("swipeForever") !== true })
-            }
-          }
-
           // ---------- Settings (collapsible) ----------
           PanelSeparator { foreground: root.foreground }
 
@@ -388,6 +357,28 @@ Panel {
               options: Model.MOTIONS
               value: root.get("naturalSwipe") === true ? "natural" : "inverted"
               onPicked: function(v) { root.save({ naturalSwipe: v === "natural" }) }
+            }
+
+            // Shown only while some swipe uses Slide Workspaces (Live).
+            SettingRow {
+              visible: root.workspaceSwipeMapped
+              width: parent.width
+              label: "Slide Workspaces Reach"
+              description: "Where Slide Workspaces (Live) can go: every numbered workspace, or only the ones already open."
+              options: Model.SWIPE_RANGES
+              value: root.get("swipeRange")
+              onPicked: function(v) { root.save({ swipeRange: v }) }
+            }
+
+            Toggle {
+              visible: root.workspaceSwipeMapped
+              width: parent.width
+              label: "Keep Sliding Without Lifting"
+              description: "Slide Workspaces (Live) crosses several workspaces in one motion instead of one per swipe."
+              checked: root.get("swipeForever") === true
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onClicked: root.save({ swipeForever: root.get("swipeForever") !== true })
             }
 
             // Shown only while some swipe uses Window To Workspace.
