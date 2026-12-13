@@ -92,6 +92,18 @@ Panel {
   // "", "applying", "applied" or "error".
   property string applyState: ""
 
+  // Says how a right-click apply went, since the panel is usually closed.
+  function notify(ok) {
+    notifyProc.command = ok
+      ? ["omarchy-notification-send", "-g", "󰝃", "-t", "2500", "--transient",
+         "Omarchy Gestures", "Gestures applied and Hyprland reloaded"]
+      : ["omarchy-notification-send", "-g", "󰝃", "-u", "critical",
+         "Omarchy Gestures", "Hyprland reported a config error. Run hyprctl configerrors to see it."]
+    notifyProc.running = true
+  }
+
+  Process { id: notifyProc }
+
   function applyNow() {
     if (!root.live || manualApplyProc.running) return
     applyDebounce.stop()
@@ -104,6 +116,7 @@ Panel {
     id: manualApplyProc
     onExited: function(exitCode) {
       root.applyState = exitCode === 0 ? "applied" : "error"
+      root.notify(exitCode === 0)
       if (exitCode === 0) applyStateReset.restart()
     }
   }
@@ -142,10 +155,11 @@ Panel {
     bar: root.bar
     text: "󰝃"
     tooltipText: Model.summary(root.get)
-    // Left click opens the panel. Right click does nothing, so a stray click
-    // never switches gestures off.
+    // Left click opens the panel. Right click writes the settings again and
+    // reloads Hyprland, with a notification saying how it went.
     onPressed: function(b) {
-      if (b !== Qt.RightButton) root.toggle()
+      if (b === Qt.RightButton) root.applyNow()
+      else root.toggle()
     }
   }
 
@@ -187,7 +201,7 @@ Panel {
           // ---------- Hero ----------
           Item {
             width: parent.width
-            implicitHeight: Math.max(heroIcon.implicitHeight, heroLabels.implicitHeight, applyButton.implicitHeight)
+            implicitHeight: Math.max(heroIcon.implicitHeight, heroLabels.implicitHeight, heroSwitch.implicitHeight)
 
             Text {
               id: heroIcon
@@ -205,7 +219,7 @@ Panel {
               id: heroLabels
               anchors.left: heroIcon.right
               anchors.leftMargin: Style.space(14)
-              anchors.right: applyButton.left
+              anchors.right: heroSwitch.left
               anchors.rightMargin: Style.space(10)
               anchors.verticalCenter: parent.verticalCenter
               spacing: Style.space(2)
@@ -250,19 +264,13 @@ Panel {
               }
             }
 
-            Button {
-              id: applyButton
+            ToggleSwitch {
+              id: heroSwitch
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              text: root.applyState === "applying" ? "Applying…"
-                  : root.applyState === "applied" ? "Applied"
-                  : "Apply"
-              tooltipText: "Write these settings and reload Hyprland"
-              bordered: true
-              enabled: root.applyState !== "applying"
+              checked: root.gesturesOn
               foreground: root.foreground
-              fontFamily: root.fontFamily
-              onClicked: root.applyNow()
+              onToggled: root.save({ enabled: !root.gesturesOn })
             }
           }
 
@@ -273,26 +281,6 @@ Panel {
             width: parent.width
             text: "Hyprland reported a config error after applying. Run hyprctl configerrors in a terminal to see it."
             color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            wrapMode: Text.WordWrap
-          }
-
-          Toggle {
-            width: parent.width
-            label: "Use Omarchy Gestures"
-            description: "Off hands gestures back to Omarchy's defaults."
-            checked: root.gesturesOn
-            foreground: root.foreground
-            fontFamily: root.fontFamily
-            onClicked: root.save({ enabled: !root.gesturesOn })
-          }
-
-          Text {
-            visible: !root.gesturesOn
-            width: parent.width
-            text: "Omarchy's default gestures are in use. Turn on Use Omarchy Gestures to use the map below instead."
-            color: root.dim
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
