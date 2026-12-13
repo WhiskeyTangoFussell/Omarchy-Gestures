@@ -54,9 +54,8 @@ Panel {
     return false
   }
 
-  // Whether the collapsible sections are open. Kept while the shell runs, so
-  // the panel reopens as you left it.
-  property bool modifiersOpen: false
+  // Whether the Settings section is open. Kept while the shell runs, so the
+  // panel reopens as you left it.
   property bool settingsOpen: false
 
   property bool dropdownOwnsKeys: false
@@ -346,49 +345,6 @@ Panel {
             }
           }
 
-          // ---------- Modifiers (collapsible) ----------
-          PanelSeparator { foreground: root.foreground }
-
-          SectionToggle {
-            width: parent.width
-            text: "MODIFIERS"
-            expanded: root.modifiersOpen
-            onToggled: root.modifiersOpen = !root.modifiersOpen
-          }
-
-          Column {
-            width: parent.width
-            spacing: Style.space(10)
-            visible: root.modifiersOpen
-
-            Text {
-              width: parent.width
-              text: "Swipes that fire only while Shift or Ctrl is held. They work alongside the plain swipes above."
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
-            }
-
-            Row {
-              width: parent.width
-              spacing: Style.space(18)
-              opacity: root.gesturesOn ? 1.0 : 0.45
-
-              ModColumn {
-                width: (parent.width - parent.spacing) / 2
-                fingers: 3
-                title: "THREE FINGERS"
-              }
-
-              ModColumn {
-                width: (parent.width - parent.spacing) / 2
-                fingers: 4
-                title: "FOUR FINGERS"
-              }
-            }
-          }
-
           // ---------- Settings (collapsible) ----------
           PanelSeparator { foreground: root.foreground }
 
@@ -464,7 +420,7 @@ Panel {
     }
   }
 
-  // One finger count: its four swipe directions.
+  // One finger count: its plain swipes, then its Shift and Ctrl swipes.
   component FingerColumn: Column {
     id: fingerColumn
 
@@ -488,6 +444,33 @@ Panel {
       delegate: AxisPicker {
         width: fingerColumn.width
         prefix: "g" + fingerColumn.fingers
+      }
+    }
+
+    // Then the same swipes with Shift held, then with Ctrl held, each group
+    // set apart by extra space. Hyprland keeps them apart from the plain
+    // swipes, so all of them work at once.
+    Repeater {
+      model: Model.MODIFIERS
+
+      delegate: Column {
+        id: modRows
+
+        required property var modelData
+
+        width: fingerColumn.width
+        topPadding: Style.space(18)
+        spacing: Style.space(10)
+
+        Repeater {
+          model: Model.AXES
+
+          delegate: AxisPicker {
+            width: modRows.width
+            prefix: "g" + fingerColumn.fingers + modRows.modelData.name
+            labelPrefix: modRows.modelData.label + " + "
+          }
+        }
       }
     }
   }
@@ -539,45 +522,6 @@ Panel {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: axisLabel.linkClicked()
-      }
-    }
-  }
-
-  // One finger count's swipes with Shift or Ctrl held, both axes each.
-  component ModColumn: Column {
-    id: modColumn
-
-    required property int fingers
-    required property string title
-
-    spacing: Style.space(10)
-
-    PanelSectionHeader {
-      text: modColumn.title
-      foreground: root.foreground
-      fontFamily: root.fontFamily
-    }
-
-    Repeater {
-      model: Model.MODIFIERS
-
-      delegate: Column {
-        id: modRows
-
-        required property var modelData
-
-        width: modColumn.width
-        spacing: Style.space(10)
-
-        Repeater {
-          model: Model.AXES
-
-          delegate: AxisPicker {
-            width: modRows.width
-            prefix: "g" + modColumn.fingers + modRows.modelData.name
-            labelPrefix: modRows.modelData.label + " + "
-          }
-        }
       }
     }
   }
