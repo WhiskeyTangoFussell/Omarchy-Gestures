@@ -360,12 +360,6 @@ Panel {
             spacing: Style.space(10)
             visible: root.settingsOpen
 
-            PanelSectionHeader {
-              text: "TOUCHPAD"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-            }
-
             Toggle {
               width: parent.width
               label: "Natural Scrolling"
@@ -386,32 +380,62 @@ Panel {
               onClicked: root.save({ naturalSwipe: root.get("naturalSwipe") !== true })
             }
 
-            Column {
-              width: parent.width
-              spacing: Style.space(10)
+            // Laid out like the toggles above: bold label and description on
+            // the left, the choice on the right. Shown only while a swipe
+            // switches tabs.
+            BorderSurface {
               visible: root.tabSwipeMapped
+              width: parent.width
+              implicitHeight: Math.max(54, tabRow.implicitHeight + Style.spacing.huge)
+              radius: Style.cornerRadius
+              color: Style.controlFill(false, false, root.foreground, Commons.Color.accent)
+              borderSpec: Border.controlSpec("normal", root.foreground, Commons.Color.accent)
 
-              PanelSectionHeader {
-                text: "TAB SWIPE"
-                foreground: root.foreground
-                fontFamily: root.fontFamily
-              }
+              Row {
+                id: tabRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: parent.borderLeft + Style.spacing.rowPaddingX
+                anchors.rightMargin: parent.borderRight + Style.spacing.rowPaddingX
+                spacing: Style.spacing.rowPaddingX
 
-              SettingDropdown {
-                width: (parent.width - Style.space(18)) / 2
-                label: "Distance Per Tab"
-                actionOptions: Model.TAB_DISTANCES
-                boundValue: root.get("tabDistance")
-                onPicked: function(v) { root.save({ tabDistance: v }) }
-              }
+                Column {
+                  width: parent.width - tabDistance.width - parent.spacing
+                  spacing: Style.spacing.xs
+                  anchors.verticalCenter: parent.verticalCenter
 
-              Text {
-                width: parent.width
-                text: "Previous Tab and Next Tab send Ctrl+PageUp / Ctrl+PageDown to the focused window. Keep swiping to cross several tabs; with previous and next on opposite directions, reversing walks back. New Tab and Close Tab send Ctrl+T and Ctrl+W, once per swipe."
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                wrapMode: Text.WordWrap
+                  Text {
+                    textFormat: Text.PlainText
+                    text: "Tab Swipe Distance"
+                    color: root.foreground
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.subtitle
+                    font.bold: true
+                    elide: Text.ElideRight
+                    width: parent.width
+                  }
+
+                  Text {
+                    textFormat: Text.PlainText
+                    text: "How far to swipe for each tab with Switch Tabs, Previous Tab or Next Tab. Keep swiping to cross several; reversing walks back."
+                    color: Qt.darker(root.foreground, 1.5)
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    wrapMode: Text.WordWrap
+                    width: parent.width
+                  }
+                }
+
+                SettingDropdown {
+                  id: tabDistance
+                  width: Style.space(130)
+                  anchors.verticalCenter: parent.verticalCenter
+                  showLabel: false
+                  actionOptions: Model.TAB_DISTANCES
+                  boundValue: root.get("tabDistance")
+                  onPicked: function(v) { root.save({ tabDistance: v }) }
+                }
               }
             }
           }
