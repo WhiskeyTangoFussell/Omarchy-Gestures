@@ -23,24 +23,6 @@ Panel {
   readonly property color dim: Qt.darker(foreground, 1.45)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
-  // A multi-finger drag and a swipe of the same finger count cannot coexist:
-  // libinput gives the contact to the drag. omarchy-gestures-apply drops the drag
-  // and says so in the generated file; surface it here too, so the setting
-  // does not look like it silently did nothing.
-  readonly property bool dragShadowed: {
-    var mode = get("drag")
-    if (mode === "off") return false
-    if (!gesturesOn) return true  // Omarchy's defaults hold three and four fingers
-    var fingers = mode === "threefinger" ? 3 : 4
-    var keys = Model.slotKeys(fingers)
-    for (var i = 0; i < keys.length; i++) {
-      if (get(keys[i]) !== "none") return true
-    }
-    if (get("g" + fingers + "ModKey") !== "none"
-        && (get("g" + fingers + "ModLeft") !== "none" || get("g" + fingers + "ModRight") !== "none")) return true
-    return false
-  }
-
   // The workspace-swipe tuning only means anything while some gesture is
   // actually mapped to "workspace", so the section hides rather than offering
   // settings that change nothing.
@@ -57,19 +39,6 @@ Panel {
           && (get("g" + n + "ModLeft") === "workspace" || get("g" + n + "ModRight") === "workspace")) return true
     }
     return false
-  }
-
-  // Under clickfinger the middle button is a three-finger click, so binding it
-  // buys press-and-drag window handling — at the cost of applications never
-  // seeing a middle click again. Say which half of that trade is in effect.
-  readonly property string middleButtonNote: {
-    var v = get("middleButton")
-    var what = v === "resize" ? "Three-finger click and drag resizes the window."
-             : v === "move"   ? "Three-finger click and drag moves the window."
-             : v === "ignore" ? "Three-finger click does nothing."
-             : "Three-finger click takes a screenshot."
-    return what + " Applications no longer get a middle click from the touchpad"
-      + " (a mouse's middle button is unaffected)."
   }
 
   // The tab-swipe distance only matters while a swipe switches tabs.
@@ -420,49 +389,6 @@ Panel {
               text: "TOUCHPAD"
               foreground: root.foreground
               fontFamily: root.fontFamily
-            }
-
-            Row {
-              width: parent.width
-              spacing: Style.space(18)
-
-              SettingDropdown {
-                width: (parent.width - parent.spacing) / 2
-                label: "Middle Click"
-                actionOptions: Model.MIDDLE_BUTTONS
-                boundValue: root.get("middleButton")
-                onPicked: function(v) { root.save({ middleButton: v }) }
-              }
-
-              SettingDropdown {
-                width: (parent.width - parent.spacing) / 2
-                label: "Multi-Finger Drag"
-                actionOptions: Model.DRAG_MODES
-                boundValue: root.get("drag")
-                onPicked: function(v) { root.save({ drag: v }) }
-              }
-            }
-
-            Text {
-              visible: root.get("middleButton") !== "none"
-              width: parent.width
-              text: root.middleButtonNote
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
-            }
-
-            Text {
-              visible: root.dragShadowed
-              width: parent.width
-              text: root.gesturesOn
-                ? "Drag stays off while swipes of the same finger count are mapped — libinput can only give those fingers to one of the two."
-                : "Drag stays off while Omarchy's default gestures hold three and four fingers."
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
             }
 
             Toggle {

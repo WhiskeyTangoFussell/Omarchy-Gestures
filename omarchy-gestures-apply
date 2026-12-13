@@ -246,8 +246,6 @@ fi
 read -r -d '' DEFAULTS <<'JSON'
 {
   "enabled": true,
-  "drag": "off",
-  "middleButton": "none",
   "swipeRange": "numbered",
   "swipeForever": false,
   "tabDistance": "medium",
@@ -292,8 +290,6 @@ $INPUT")" || exit 1
 get() { jq -r --arg k "$1" 'if has($k) and .[$k] != null then .[$k] else "none" end | tostring' <<<"$SETTINGS"; }
 
 enabled="$(get enabled)"
-drag="$(get drag)"
-middle_button="$(get middleButton)"
 swipe_range="$(get swipeRange)"
 swipe_forever="$(get swipeForever)"
 [[ $(get naturalScroll) == true ]] && natural_scroll=true || natural_scroll=false
@@ -334,14 +330,6 @@ SLOTS=("${DIRS[@]}" ModLeft ModRight)
 OUT=()
 emit() { OUT+=("$1"); }
 
-mapped() { # fingers -> 0 when any of its slots does something
-  local fi="$1" d
-  for d in "${SLOTS[@]}"; do
-    [[ ${ACTION[$fi,$d]} != none ]] && return 0
-  done
-  return 1
-}
-
 uses() { # token -> 0 when some slot is mapped to it
   local fi d
   for fi in 3 4; do
@@ -352,52 +340,10 @@ uses() { # token -> 0 when some slot is mapped to it
   return 1
 }
 
-# --- multi-finger drag ------------------------------------------------------
-# A multi-finger drag and a swipe of the same finger count cannot both exist:
-# libinput gives the contact to the drag. With the widget off, Omarchy's own
-# gestures hold three and four fingers.
-case "$drag" in
-  threefinger) drag_value=1; drag_fingers=3 ;;
-  fourfinger)  drag_value=2; drag_fingers=4 ;;
-  *)           drag_value=0; drag_fingers=0 ;;
-esac
-if (( drag_value )); then
-  if [[ $enabled != true ]] || mapped "$drag_fingers"; then
-    emit "-- Multi-finger drag is off: ${drag_fingers}-finger swipes are mapped, and libinput"
-    emit "-- can only give those fingers to one of the two."
-  else
-    emit "hl.config({ input = { touchpad = { drag_3fg = $drag_value } } })"
-  fi
-fi
-
 # --- natural scrolling ------------------------------------------------------
 # Two-finger scrolling on the touchpad only; a mouse wheel is left alone.
 # OmaControl's file loads after input.lua, so a value set there wins.
 emit "hl.config({ input = { touchpad = { natural_scroll = $natural_scroll } } })"
-
-# --- middle button ----------------------------------------------------------
-# Under clickfinger the touchpad's middle button is a three-finger click. The
-# bind is limited to touchpads, as in Omarchy's input.lua example, so a real
-# mouse's middle button keeps working.
-if [[ $middle_button != none ]]; then
-  pads=()
-  while IFS= read -r name; do
-    [[ $name =~ ^[a-z0-9][a-z0-9:_./+-]{0,127}$ ]] && pads+=("\"$name\"")
-  done < <(timeout 3 hyprctl devices -j 2>/dev/null | head -c 1048576 |
-           jq -r '.mice[]?.name | select(type == "string" and test("touchpad"))' 2>/dev/null)
-  if (( ${#pads[@]} == 0 )); then
-    emit "-- Middle click is not bound: Hyprland lists no touchpad."
-  else
-    list="$(IFS=,; printf '%s' "${pads[*]}")"; list="${list//,/, }"
-    device="device = { inclusive = true, list = { $list } }"
-    case "$middle_button" in
-      move)       emit "hl.bind(\"mouse:274\", hl.dsp.window.drag(), { mouse = true, $device })" ;;
-      resize)     emit "hl.bind(\"mouse:274\", hl.dsp.window.resize(), { mouse = true, $device })" ;;
-      screenshot) emit "hl.bind(\"mouse:274\", function() hl.dispatch(hl.dsp.exec_cmd(\"omarchy-capture-screenshot region\")) end, { $device })" ;;
-      ignore)     emit "hl.bind(\"mouse:274\", function() end, { $device })" ;;
-    esac
-  fi
-fi
 
 if [[ $enabled == true ]]; then
   # --- workspace swipe reach (continuous swipe only) -------------------------

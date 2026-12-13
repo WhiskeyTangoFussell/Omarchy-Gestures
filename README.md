@@ -89,14 +89,6 @@ swipe → Distance per tab** sets how far each tab takes.
 The click method is not here: OmaControl and `input.lua` already own it, and
 two tools writing one setting fight. The panel has these touchpad settings:
 
-- **Middle click**: what the touchpad's three-finger click does: a normal
-  middle click, nothing, hold and drag to move or resize the window, or a
-  region screenshot. The bind is limited to touchpads, as in Omarchy's
-  `input.lua` example, so a mouse's middle button is never affected.
-- **Multi-finger drag**: libinput gives three or four fingers either to a drag
-  or to swipes, never both, so the drag is dropped (and the panel says so)
-  while swipes of the same finger count are mapped, or while Omarchy's own
-  gestures hold them.
 - **Natural Scrolling**: two-finger scrolling moves the content with your
   fingers. Touchpad only; a mouse wheel is left alone. OmaControl's file loads
   after `input.lua`, so if you set natural scrolling in OmaControl as well,
@@ -147,29 +139,6 @@ workspaces that exist and wraps at the end. **Reaches: every workspace** sets
 swiping without lifting** sets `workspace_swipe_forever`. Omarchy's own
 *previous / next workspace* step needs neither.
 
-## Why move is a click-drag and resize is a swipe
-
-Moving needs aim: dragging a tiled window swaps it with whatever sits under the
-cursor, so the gesture has to carry a pointer position. Resizing does not — it
-is a magnitude, and a swipe expresses that fine.
-
-So the one mechanism that moves the pointer (press the trackpad with three
-fingers and drag, which `clickfinger` reports as a middle-button drag) suits
-moving, and resizing suits a swipe. Both are in the panel: **Middle click** →
-*Hold & drag to move* or *to resize*, and *Resize window* on any swipe.
-
-## Two-finger click is deliberately not bound
-
-Two fingers are right-click under `clickfinger`. Binding that to a drag would
-consume it, and every context menu on the system would stop opening.
-
-Hyprland's `binds:drag_threshold` looks like the way around it — with a
-non-zero threshold a click that never moves should reach the application while
-a genuine drag triggers the bind, which would let two-finger click keep its
-menu *and* gain window dragging. The option exists and accepts a value, but
-that pass-through behaviour was never confirmed in testing, so nothing ships
-using it.
-
 ## Things that are true and not obvious
 
 **There is no window overview.** Hyprland has no Mission Control without the
@@ -201,9 +170,8 @@ arrives as a horizontal swipe. `omarchy-gestures-diagnose` still reports
 pinches, to check what your touchpad sends.
 
 **Multi-finger drag and swipes of the same finger count are mutually
-exclusive.** libinput gives the contact to one or the other. Asking for both
-drops the drag, and both the panel and the generated file say so rather than
-leaving you with a setting that silently did nothing.
+exclusive.** libinput gives the contact to one or the other, so if you turn on
+`drag_3fg` in `input.lua`, swipes on those fingers stop firing.
 
 **A hand-written gesture wins.** A `hl.gesture` of your own in `input.lua`,
 above Omarchy Gestures's block, is registered first, and Omarchy Gestures's gesture on the

@@ -64,29 +64,12 @@ function modKeyLabel(value) {
   return "Key"
 }
 
-var DRAG_MODES = [
-  { value: "off",         label: "Off" },
-  { value: "threefinger", label: "Three Fingers" },
-  { value: "fourfinger",  label: "Four Fingers" }
-]
-
 // How far a continuous workspace slide travels. Hyprland's default walks only
 // the workspaces that already exist and wraps at the end; "numbered" targets
 // by workspace number instead.
 var SWIPE_RANGES = [
   { value: "numbered", label: "Every Workspace" },
   { value: "existing", label: "Only Open Ones" }
-]
-
-// What the touchpad's middle button (a three-finger click under clickfinger)
-// does. The bind is limited to touchpads, so a mouse's middle button is never
-// affected.
-var MIDDLE_BUTTONS = [
-  { value: "none",       label: "Middle Click (Normal)" },
-  { value: "ignore",     label: "Ignore" },
-  { value: "move",       label: "Hold & Drag To Move" },
-  { value: "resize",     label: "Hold & Drag To Resize" },
-  { value: "screenshot", label: "Screenshot Region" }
 ]
 
 // Mirrors manifest.json's barWidget.defaults and the DEFAULTS block in
@@ -99,8 +82,6 @@ var MIDDLE_BUTTONS = [
 // intended mapping.
 var DEFAULTS = {
   enabled: true,
-  drag: "off",
-  middleButton: "none",
   swipeRange: "numbered",
   swipeForever: false,
   tabDistance: "medium",

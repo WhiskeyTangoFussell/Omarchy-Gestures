@@ -30,8 +30,6 @@
     "defaultSection": "right",
     "defaults": {
       "enabled": true,
-      "drag": "off",
-      "middleButton": "none",
       "swipeRange": "numbered",
       "swipeForever": false,
       "g3Left": "workspace_step",
@@ -59,32 +57,6 @@
         "label": "Use Omarchy Gestures",
         "defaultValue": true,
         "description": "Off hands gestures back to Omarchy's defaults."
-      },
-      {
-        "key": "drag",
-        "type": "enum",
-        "label": "Multi-Finger Drag",
-        "options": [
-          "off",
-          "threefinger",
-          "fourfinger"
-        ],
-        "defaultValue": "off",
-        "description": "Drag windows with three or four fingers. Mutually exclusive with swipes of the same finger count — the swipes win."
-      },
-      {
-        "key": "middleButton",
-        "type": "enum",
-        "label": "Middle Click (Three Fingers)",
-        "options": [
-          "none",
-          "ignore",
-          "move",
-          "resize",
-          "screenshot"
-        ],
-        "defaultValue": "none",
-        "description": "What the touchpad's middle button (a three-finger click under clickfinger) does. Limited to touchpads, so a mouse's middle button is never affected. move and resize turn a three-finger press-and-drag into window handling."
       },
       {
         "key": "swipeRange",
