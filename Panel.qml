@@ -430,6 +430,7 @@ Panel {
               foreground: root.foreground
               fontFamily: root.fontFamily
               onClicked: root.save({ naturalSwipe: root.get("naturalSwipe") !== true })
+            }
           }
         }
       }
