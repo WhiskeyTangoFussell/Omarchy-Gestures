@@ -46,12 +46,15 @@ Panel {
   // settings that change nothing.
   readonly property bool workspaceSwipeMapped: {
     if (!gesturesOn) return false
-    var fingerCounts = [2, 3, 4]
+    var fingerCounts = [3, 4]
     for (var f = 0; f < fingerCounts.length; f++) {
-      var keys = Model.slotKeys(fingerCounts[f])
+      var n = fingerCounts[f]
+      var keys = Model.slotKeys(n)
       for (var i = 0; i < keys.length; i++) {
         if (get(keys[i]) === "workspace") return true
       }
+      if (get("g" + n + "ModKey") !== "none"
+          && (get("g" + n + "ModLeft") === "workspace" || get("g" + n + "ModRight") === "workspace")) return true
     }
     return false
   }
@@ -97,27 +100,6 @@ Panel {
     root.settings = Object.assign({}, root.settings, patch)
     if (root.bar && root.bar.shell) root.bar.shell.updateEntryInline(root.moduleName, root.settings)
     applyDebounce.restart()
-  }
-
-  // The panel edits whole axes, pinch included. Hyprland's combined directions
-  // (`horizontal`, `vertical`, `pinch`) shadow their halves, and only the
-  // combined form animates continuously under your fingers — so offering the
-  // halves separately would invite a mapping that cannot exist. The
-  // per-direction keys stay editable from the plugin's settings schema for
-  // anyone who wants an asymmetric map.
-  readonly property var axisSlots: ({ horizontal: [0, 1], vertical: [2, 3], pinch: [4, 5] })
-
-  function saveAxis(fingers, axis, value) {
-    var keys = Model.slotKeys(fingers)
-    var slots = axisSlots[axis]
-    var patch = {}
-    patch[keys[slots[0]]] = value
-    patch[keys[slots[1]]] = value
-    save(patch)
-  }
-
-  function axisValue(fingers, axis) {
-    return get(Model.slotKeys(fingers)[axisSlots[axis][0]])
   }
 
   function apply() {
@@ -358,42 +340,6 @@ Panel {
             }
           }
 
-          // Two fingers get pinch only. Their swipes are scroll, and a gesture
-          // bound there would take scrolling away from every application.
-          Column {
-            width: parent.width
-            spacing: Style.space(10)
-            opacity: root.gesturesOn ? 1.0 : 0.45
-
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-
-            PanelSectionHeader {
-              text: "TWO FINGERS"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-            }
-
-            SettingDropdown {
-              width: (parent.width - Style.space(18)) / 2
-              label: "Pinch"
-              actionOptions: Model.PINCH_ACTIONS
-              boundValue: root.axisValue(2, "pinch")
-              onPicked: function(v) { root.saveAxis(2, "pinch", v) }
-            }
-
-            Text {
-              visible: root.axisValue(2, "pinch") !== "none"
-              width: parent.width
-              text: "While this is mapped, the compositor takes the two-finger pinch before applications see it — browsers and image viewers lose their own pinch-to-zoom."
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
-            }
-          }
-
-          PanelSeparator { foreground: root.foreground }
-
           // ---------- Workspace swipe ----------
           Column {
             width: parent.width
@@ -532,7 +478,7 @@ Panel {
     }
   }
 
-  // One finger count: four swipe directions plus pinch.
+  // One finger count: four swipe directions, then the swipes with a key held.
   component FingerColumn: Column {
     id: fingerColumn
 
@@ -569,14 +515,6 @@ Panel {
           root.save(patch)
         }
       }
-    }
-
-    SettingDropdown {
-      width: fingerColumn.width
-      label: "Pinch"
-      actionOptions: Model.PINCH_ACTIONS
-      boundValue: root.axisValue(fingerColumn.fingers, "pinch")
-      onPicked: function(v) { root.saveAxis(fingerColumn.fingers, "pinch", v) }
     }
 
     // Swipes with a key held: pick the key, then what left and right do

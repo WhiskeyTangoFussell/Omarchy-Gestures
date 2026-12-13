@@ -52,13 +52,12 @@ nothing until you change something:
 | Four fingers ← → | Move window to previous / next workspace |
 | Four fingers ↓ | Fullscreen |
 
-Every swipe direction (three and four fingers) and every pinch (two, three and
-four fingers) can be set to: nothing, switch workspace, window to workspace,
-slide workspaces (live), previous tab, next tab, Quake console, scratchpad,
-Omarchy menu, fullscreen, maximize, float / tile, move window (live), resize
-window (live), close window, or zoom screen. *Switch workspace* and *Window to
-workspace* go to the previous workspace on ← and ↑, and the next on → and ↓.
-*(live)* actions animate under your fingers.
+Every swipe direction (three and four fingers) can be set to: nothing, switch
+workspace, window to workspace, slide workspaces (live), previous tab, next
+tab, Quake console, scratchpad, Omarchy menu, fullscreen, maximize, float /
+tile, move window (live), resize window (live), close window, or zoom screen.
+*Switch workspace* and *Window to workspace* go to the previous workspace on ←
+and ↑, and the next on → and ↓. *(live)* actions animate under your fingers.
 
 ## Swipes with a key held
 
@@ -85,9 +84,6 @@ same fingers (say four fingers ← and →) and they become one gesture: reverse
 the swipe without lifting and it walks back through the tabs it crossed. **Tab
 swipe → Distance per tab** sets how far each tab takes.
 
-Tab switching is offered on swipes only: a pinch carries a scale, not a
-distance.
-
 ## Touchpad settings
 
 Natural scrolling and the click method are not here: OmaControl and
@@ -112,7 +108,7 @@ config and reloads Hyprland.
 Each swipe direction has its own setting, since Omarchy's own map puts different
 actions on up and down. When both directions of an axis get the same
 follow-your-fingers action (slide workspaces, move, resize, zoom), they are
-joined into one continuous gesture. Pinch in and out are set together.
+joined into one continuous gesture.
 
 ## From a terminal
 
@@ -187,22 +183,12 @@ doing something are two separate things to verify.
 
 **Two fingers are left alone on purpose.** Their swipes are scroll and their
 click is right-click, so binding either costs something the whole system uses.
-The two-finger slots are still in the settings schema if you want them.
 
-**Two-finger swipes are never offered.** Those are scroll; a gesture bound
-there would take scrolling away from everything.
-
-**Pinch is an axis.** Hyprland's `pinch` direction shadows `pinchin` and
-`pinchout` and is the only form that follows your fingers continuously, so the
-panel maps squeeze and spread together — exactly as it does for the two swipe
-axes.
-
-**Some trackpads do not report pinch above two fingers.** Measured with
-`omarchy-gestures-diagnose` on a MacBook's internal `bcm5974`: squeezing three or
-four fingers arrives as a HORIZONTAL swipe, never as PINCH, so a pinch mapping
-there is correct and simply never fires. Your hardware may well
-report it; run the diagnostic before blaming an action that appears to do
-nothing.
+**No pinch gestures, for now.** Pinches are left to applications (zooming in
+browsers and image viewers). Some trackpads also never report a pinch above two
+fingers: on a MacBook's internal `bcm5974`, squeezing three or four fingers
+arrives as a horizontal swipe. `omarchy-gestures-diagnose` still reports
+pinches, to check what your touchpad sends.
 
 **Multi-finger drag and swipes of the same finger count are mutually
 exclusive.** libinput gives the contact to one or the other. Asking for both

@@ -252,22 +252,15 @@ read -r -d '' DEFAULTS <<'JSON'
   "swipeForever": false,
   "tabDistance": "medium",
 
-  "g2PinchIn": "none",
-  "g2PinchOut": "none",
-
   "g3Left": "workspace_step",
   "g3Right": "workspace_step",
   "g3Up": "console",
   "g3Down": "menu",
-  "g3PinchIn": "none",
-  "g3PinchOut": "none",
 
   "g4Left": "move_to_workspace",
   "g4Right": "move_to_workspace",
   "g4Up": "none",
   "g4Down": "fullscreen",
-  "g4PinchIn": "none",
-  "g4PinchOut": "none",
 
   "g3ModKey": "none",
   "g3ModLeft": "none",
@@ -303,9 +296,9 @@ swipe_range="$(get swipeRange)"
 swipe_forever="$(get swipeForever)"
 tab_distance="$(get tabDistance)"
 
-DIRS=(Left Right Up Down PinchIn PinchOut)
+DIRS=(Left Right Up Down)
 declare -A ACTION
-for fi in 2 3 4; do
+for fi in 3 4; do
   for d in "${DIRS[@]}"; do
     ACTION[$fi,$d]="$(get "g${fi}${d}")"
   done
@@ -347,7 +340,7 @@ mapped() { # fingers -> 0 when any of its slots does something
 
 uses() { # token -> 0 when some slot is mapped to it
   local fi d
-  for fi in 2 3 4; do
+  for fi in 3 4; do
     for d in "${SLOTS[@]}"; do
       [[ ${ACTION[$fi,$d]} == "$1" ]] && return 0
     done
@@ -545,11 +538,11 @@ if [[ $enabled == true ]]; then
   }
 
   # Continuous actions follow your fingers only in the combined form
-  # (horizontal, vertical, pinch), which also shadows its two halves, so
+  # (horizontal, vertical), which also shadows its two halves, so
   # matching halves collapse into it. Steps need to know which way they go,
   # so they always stay per direction.
-  for fi in 2 3 4; do
-    for axis in "horizontal:Left:Right" "vertical:Up:Down" "pinch:PinchIn:PinchOut"; do
+  for fi in 3 4; do
+    for axis in "horizontal:Left:Right" "vertical:Up:Down"; do
       IFS=: read -r combined lo hi <<<"$axis"
       axis_gestures "$fi" "$combined" "${lo,,}" "${hi,,}" "${ACTION[$fi,$lo]}" "${ACTION[$fi,$hi]}"
     done

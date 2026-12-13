@@ -10,8 +10,8 @@
 // Every action the panel offers, in menu order. `value` is the token
 // omarchy-gestures-apply understands; `label` is what a person reads.
 //
-// Steps fire once per swipe and go back on left, up and pinch-in, forward on
-// right, down and pinch-out; they are what Omarchy's own gestures use.
+// Steps fire once per swipe and go back on left and up, forward on right and
+// down; they are what Omarchy's own gestures use.
 // "(live)" actions are native Hyprland gestures that animate continuously
 // under your fingers. Switch workspace and Window to workspace go to the
 // previous one on left / up and the next one on right / down.
@@ -33,9 +33,6 @@ var ACTIONS = [
   { value: "close_window",      label: "Close Window" },
   { value: "zoom",              label: "Zoom Screen" }
 ]
-
-// Pinch carries a scale, not a distance, so tab switching is swipe-only.
-var PINCH_ACTIONS = ACTIONS.filter(function (a) { return a.value !== "tab_prev" && a.value !== "tab_next" })
 
 // How far a swipe travels per tab when switching tabs.
 var TAB_DISTANCES = [
@@ -111,24 +108,15 @@ var DEFAULTS = {
   // These reproduce Omarchy 4.6.1's own gestures, so turning Omarchy Gestures on
   // changes nothing until you change something.
   //
-  // Two fingers stay unmapped: their swipes are scroll and their pinch is
-  // applications' zoom.
-  g2PinchIn: "none",
-  g2PinchOut: "none",
-
   g3Left: "workspace_step",
   g3Right: "workspace_step",
   g3Up: "console",
   g3Down: "menu",
-  g3PinchIn: "none",
-  g3PinchOut: "none",
 
   g4Left: "move_to_workspace",
   g4Right: "move_to_workspace",
   g4Up: "none",
   g4Down: "fullscreen",
-  g4PinchIn: "none",
-  g4PinchOut: "none",
 
   // Swipes with a key held, left and right only. Shift + four fingers moves
   // the focused window to the previous / next workspace, beside the plain
@@ -141,13 +129,13 @@ var DEFAULTS = {
   g4ModRight: "move_to_workspace"
 }
 
-var GESTURE_KEYS = ["Left", "Right", "Up", "Down", "PinchIn", "PinchOut"]
+var GESTURE_KEYS = ["Left", "Right", "Up", "Down"]
 
 function defaultFor(key) {
   return DEFAULTS.hasOwnProperty(key) ? DEFAULTS[key] : "none"
 }
 
-// Settings keys for one finger count: left, right, up, down, pinch in, out.
+// Settings keys for one finger count: left, right, up, down.
 function slotKeys(fingers) {
   var keys = []
   for (var i = 0; i < GESTURE_KEYS.length; i++) keys.push("g" + fingers + GESTURE_KEYS[i])

@@ -34,20 +34,14 @@
       "middleButton": "none",
       "swipeRange": "numbered",
       "swipeForever": false,
-      "g2PinchIn": "none",
-      "g2PinchOut": "none",
       "g3Left": "workspace_step",
       "g3Right": "workspace_step",
       "g3Up": "console",
       "g3Down": "menu",
-      "g3PinchIn": "none",
-      "g3PinchOut": "none",
       "g4Left": "move_to_workspace",
       "g4Right": "move_to_workspace",
       "g4Up": "none",
       "g4Down": "fullscreen",
-      "g4PinchIn": "none",
-      "g4PinchOut": "none",
       "tabDistance": "medium",
       "g3ModKey": "none",
       "g3ModLeft": "none",
@@ -119,52 +113,6 @@
         ],
         "defaultValue": "medium",
         "description": "How far a swipe travels per tab when a swipe is mapped to previous or next tab. One long swipe crosses several tabs."
-      },
-      {
-        "key": "g2PinchIn",
-        "type": "enum",
-        "label": "Two Fingers · Pinch In",
-        "options": [
-          "none",
-          "workspace_step",
-          "move_to_workspace",
-          "workspace",
-          "console",
-          "special",
-          "menu",
-          "fullscreen",
-          "maximize",
-          "float",
-          "move_window",
-          "resize_window",
-          "close_window",
-          "zoom"
-        ],
-        "defaultValue": "none",
-        "description": "Two-finger pinch is consumed by the compositor, so browsers and image viewers lose their own pinch-to-zoom while it is mapped."
-      },
-      {
-        "key": "g2PinchOut",
-        "type": "enum",
-        "label": "Two Fingers · Pinch Out",
-        "options": [
-          "none",
-          "workspace_step",
-          "move_to_workspace",
-          "workspace",
-          "console",
-          "special",
-          "menu",
-          "fullscreen",
-          "maximize",
-          "float",
-          "move_window",
-          "resize_window",
-          "close_window",
-          "zoom"
-        ],
-        "defaultValue": "none",
-        "description": "Two-finger pinch is consumed by the compositor, so browsers and image viewers lose their own pinch-to-zoom while it is mapped."
       },
       {
         "key": "g3Left",
@@ -263,50 +211,6 @@
         "defaultValue": "menu"
       },
       {
-        "key": "g3PinchIn",
-        "type": "enum",
-        "label": "Three Fingers · Pinch In",
-        "options": [
-          "none",
-          "workspace_step",
-          "move_to_workspace",
-          "workspace",
-          "console",
-          "special",
-          "menu",
-          "fullscreen",
-          "maximize",
-          "float",
-          "move_window",
-          "resize_window",
-          "close_window",
-          "zoom"
-        ],
-        "defaultValue": "none"
-      },
-      {
-        "key": "g3PinchOut",
-        "type": "enum",
-        "label": "Three Fingers · Pinch Out",
-        "options": [
-          "none",
-          "workspace_step",
-          "move_to_workspace",
-          "workspace",
-          "console",
-          "special",
-          "menu",
-          "fullscreen",
-          "maximize",
-          "float",
-          "move_window",
-          "resize_window",
-          "close_window",
-          "zoom"
-        ],
-        "defaultValue": "none"
-      },
-      {
         "key": "g4Left",
         "type": "enum",
         "label": "Four Fingers · Left",
@@ -401,50 +305,6 @@
           "zoom"
         ],
         "defaultValue": "fullscreen"
-      },
-      {
-        "key": "g4PinchIn",
-        "type": "enum",
-        "label": "Four Fingers · Pinch In",
-        "options": [
-          "none",
-          "workspace_step",
-          "move_to_workspace",
-          "workspace",
-          "console",
-          "special",
-          "menu",
-          "fullscreen",
-          "maximize",
-          "float",
-          "move_window",
-          "resize_window",
-          "close_window",
-          "zoom"
-        ],
-        "defaultValue": "none"
-      },
-      {
-        "key": "g4PinchOut",
-        "type": "enum",
-        "label": "Four Fingers · Pinch Out",
-        "options": [
-          "none",
-          "workspace_step",
-          "move_to_workspace",
-          "workspace",
-          "console",
-          "special",
-          "menu",
-          "fullscreen",
-          "maximize",
-          "float",
-          "move_window",
-          "resize_window",
-          "close_window",
-          "zoom"
-        ],
-        "defaultValue": "none"
       },
       {
         "key": "g3ModKey",
