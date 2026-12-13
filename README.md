@@ -35,8 +35,9 @@ unsetting one that does not exist is a config error, even inside `pcall`, so
 switching Omarchy's defaults off as a whole is the only reliable way to replace
 them.
 
-Turn off **Use Omarchy Gestures** in the panel and the flag goes back to a comment and the gestures leave the block: you are back
-on Omarchy's defaults. Hyprland reloads only when a file actually changed.
+Turn off **Use Omarchy Gestures** in the panel and the flag goes back to a
+comment and the gestures leave the block: you are back on Omarchy's defaults.
+Hyprland reloads only when a file actually changed.
 
 ## Defaults
 
