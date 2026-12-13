@@ -71,7 +71,13 @@ Panel {
     applyDebounce.restart()
   }
 
+  // Only a widget on the real bar writes config. A preview (omarchy agent look
+  // plugin) has no bar or shell, and applying there would write its default
+  // settings over the user's gestures.
+  readonly property bool live: !!(root.bar && root.bar.shell)
+
   function apply() {
+    if (!root.live) return
     if (applyProc.running) { applyDebounce.restart(); return }
     applyProc.command = Model.commandFor(root.scriptPath, root.get)
     applyProc.running = true
@@ -83,7 +89,7 @@ Panel {
   property string applyState: ""
 
   function applyNow() {
-    if (manualApplyProc.running) return
+    if (!root.live || manualApplyProc.running) return
     applyDebounce.stop()
     root.applyState = "applying"
     manualApplyProc.command = Model.commandFor(root.scriptPath, root.get, ["--reload"])
