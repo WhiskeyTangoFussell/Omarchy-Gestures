@@ -54,10 +54,11 @@ nothing until you change something:
 
 Every swipe direction (three and four fingers) can be set to: nothing, switch
 workspace, window to workspace, slide workspaces (live), previous tab, next
-tab, Quake console, scratchpad, Omarchy menu, fullscreen, maximize, float /
-tile, move window (live), resize window (live), close window, or zoom screen.
-*Switch workspace* and *Window to workspace* go to the previous workspace on ←
-and ↑, and the next on → and ↓. *(live)* actions animate under your fingers.
+tab, new tab, close tab, Quake console, scratchpad, Omarchy menu, fullscreen,
+maximize, float / tile, move window (live), resize window (live), close window,
+or zoom screen. *Switch workspace* and *Window to workspace* go to the previous
+workspace on ← and ↑, and the next on → and ↓. *(live)* actions animate under
+your fingers.
 
 ## Swipes with a key held
 
@@ -77,7 +78,11 @@ window. Every major browser reads those as the tab to the left and right
 (Ctrl+Tab is avoided: some browsers set it to most-recently-used order), and so
 do many other tabbed apps.
 
-Tab swipes are continuous: the first tab changes after a short distance and
+*New Tab* and *Close Tab* send Ctrl+T and Ctrl+W, the same in every major
+browser. They fire once per swipe, so a long swipe never opens or closes more
+than one tab. A tab closed by accident comes back with Ctrl+Shift+T.
+
+Previous and next tab swipes are continuous: the first tab changes after a short distance and
 then one more for every further stretch of travel, so one long swipe crosses
 several tabs. Put *Previous tab* and *Next tab* on opposite directions of the
 same fingers (say four fingers ← and →) and they become one gesture: reverse

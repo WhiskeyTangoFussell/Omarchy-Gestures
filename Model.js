@@ -22,6 +22,8 @@ var ACTIONS = [
   { value: "workspace",         label: "Slide Workspaces (Live)" },
   { value: "tab_prev",          label: "Previous Tab" },
   { value: "tab_next",          label: "Next Tab" },
+  { value: "tab_new",           label: "New Tab" },
+  { value: "tab_close",         label: "Close Tab" },
   { value: "console",           label: "Quake Console" },
   { value: "special",           label: "Scratchpad" },
   { value: "menu",              label: "Omarchy Menu" },

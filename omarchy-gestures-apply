@@ -376,6 +376,18 @@ if [[ $enabled == true ]]; then
     emit 'end'
   fi
 
+  if uses tab_prev || uses tab_next || uses tab_new || uses tab_close; then
+    # Tab actions send a Ctrl shortcut to the focused window. Down and up are
+    # sent separately, with a timer between, as Omarchy's clipboard shortcuts
+    # do, because send_shortcut can leave a synthetic key stuck.
+    emit 'local function omarchy_gestures_key(key)'
+    emit '  hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = key, state = "down" }))'
+    emit '  hl.timer(function()'
+    emit '    hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = key, state = "up" }))'
+    emit '  end, { timeout = 30, type = "oneshot" })'
+    emit 'end'
+  fi
+
   if uses tab_prev || uses tab_next; then
     # Tabs: Ctrl+PageUp / Ctrl+PageDown to the focused window, which every
     # major browser (and most tabbed apps) reads as previous / next tab in
@@ -393,12 +405,6 @@ if [[ $enabled == true ]]; then
       long)  first=50; step=220 ;;
       *)     first=30; step=140 ;;
     esac
-    emit 'local function omarchy_gestures_key(key)'
-    emit '  hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = key, state = "down" }))'
-    emit '  hl.timer(function()'
-    emit '    hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = key, state = "up" }))'
-    emit '  end, { timeout = 30, type = "oneshot" })'
-    emit 'end'
     emit '-- mode: "signed" (positive = next), "flipped" (positive = previous),'
     emit '-- "next" or "prev" (distance either way counts).'
     emit 'local function omarchy_gestures_tabs(axis, mode)'
@@ -460,6 +466,10 @@ if [[ $enabled == true ]]; then
       console)           printf 'action = "special", workspace_name = "qconsole"' ;;
       zoom)              printf 'action = "cursorZoom", zoom_level = 2' ;;
       menu)              printf 'action = function() hl.dispatch(hl.dsp.global("omarchy:menu.root")) end' ;;
+      # New / close tab: Ctrl+T / Ctrl+W, the same in every major browser.
+      # Once per swipe, so a long swipe never opens or closes several tabs.
+      tab_new)           printf 'action = function() omarchy_gestures_key("T") end' ;;
+      tab_close)         printf 'action = function() omarchy_gestures_key("W") end' ;;
       tab_prev|tab_next)
         # Swipes only: a pinch carries a scale, not a distance.
         local axis=x mode=next
