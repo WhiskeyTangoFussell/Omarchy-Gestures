@@ -364,7 +364,7 @@ Panel {
               visible: root.workspaceSwipeMapped
               width: parent.width
               label: "Slide Workspaces Reach"
-              description: "Where Slide Workspaces (Live) can go: every numbered workspace, or only the ones already open."
+              description: "Where Slide Workspaces (Live) can go. All reaches every numbered workspace; Open Only stays on the ones already open."
               options: Model.SWIPE_RANGES
               value: root.get("swipeRange")
               onPicked: function(v) { root.save({ swipeRange: v }) }

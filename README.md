@@ -151,12 +151,13 @@ settings passed on the command line are for trying things out.
 
 ## Slide workspaces: how far it reaches
 
-*Slide workspaces (follows fingers)* is Hyprland's native `workspace` gesture.
-It picks the target with the `m` selector by default, which walks only the
-workspaces that exist and wraps at the end. **Reaches: every workspace** sets
-`gestures:workspace_swipe_use_r` so it targets by number instead, and **Keep
-swiping without lifting** sets `workspace_swipe_forever`. Omarchy's own
-*previous / next workspace* step needs neither.
+**Slide Workspaces (Live)** is Hyprland's native `workspace` gesture. It
+picks the target with the `m` selector by default, which walks only the
+workspaces that exist and wraps at the end. **Slide Workspaces Reach: All**
+sets `gestures:workspace_swipe_use_r` so it targets by number instead (**Open
+Only** keeps the default), and **Keep Sliding Without Lifting** sets
+`workspace_swipe_forever`. **Switch Workspace** steps one workspace per swipe
+and needs neither.
 
 ## Things that are true and not obvious
 
