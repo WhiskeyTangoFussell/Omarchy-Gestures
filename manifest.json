@@ -71,7 +71,8 @@
       "g4CtrlDown": "none",
       "g4CtrlHSplit": false,
       "g4CtrlVSplit": false,
-      "windowMoveDirection": "natural"
+      "windowMoveDirection": "natural",
+      "slideDistance": "medium"
     },
     "schema": [
       {
@@ -98,6 +99,18 @@
         "label": "Keep Swiping Without Lifting",
         "defaultValue": false,
         "description": "Cross several workspaces in one continuous motion instead of one per swipe."
+      },
+      {
+        "key": "slideDistance",
+        "type": "enum",
+        "label": "Slide Workspaces · Swipe Distance",
+        "options": [
+          "short",
+          "medium",
+          "long"
+        ],
+        "defaultValue": "medium",
+        "description": "How far to swipe per workspace: 200, 300 (Hyprland's default) or 450 pixels."
       },
       {
         "key": "tabDistance",

@@ -45,6 +45,14 @@ var MOTIONS = [
   { value: "inverted", label: "Inverted" }
 ]
 
+// How far Slide Workspaces (Live) travels per workspace: Hyprland's
+// workspace_swipe_distance, 200, 300 (its default) or 450 pixels.
+var SLIDE_DISTANCES = [
+  { value: "short",  label: "Short" },
+  { value: "medium", label: "Medium" },
+  { value: "long",   label: "Long" }
+]
+
 // How far a swipe travels per tab when switching tabs.
 var TAB_DISTANCES = [
   { value: "short",  label: "Short" },
@@ -128,6 +136,7 @@ var DEFAULTS = {
   swipeRange: "numbered",
   swipeForever: false,
   tabDistance: "medium",
+  slideDistance: "medium",
   windowMoveDirection: "natural",
   naturalScroll: false,
   naturalSwipe: false,

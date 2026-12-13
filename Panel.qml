@@ -419,6 +419,36 @@ Panel {
 
                 Item {
                   width: parent.width
+                  height: Math.max(distanceLabel.implicitHeight, distanceChoice.height)
+
+                  Text {
+                    id: distanceLabel
+                    anchors.left: parent.left
+                    anchors.right: distanceChoice.left
+                    anchors.rightMargin: Style.spacing.rowPaddingX
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: "Swipe Distance"
+                    color: Qt.darker(root.foreground, 1.5)
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    wrapMode: Text.WordWrap
+                  }
+
+                  SettingDropdown {
+                    id: distanceChoice
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.space(180)
+                    showLabel: false
+                    actionOptions: Model.SLIDE_DISTANCES
+                    boundValue: root.get("slideDistance")
+                    onPicked: function(v) { root.save({ slideDistance: v }) }
+                  }
+                }
+
+                Item {
+                  width: parent.width
                   height: Math.max(keepLabel.implicitHeight, keepSwitch.implicitHeight)
 
                   Text {
