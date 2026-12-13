@@ -121,7 +121,7 @@ at the right of a label to set each direction on its own, and **Merge** to
 put them back. Under each finger count's plain swipes come its Shift + swipe
 and Ctrl + swipe rows. **Settings**, at the bottom, starts open and closes with a
 click: **Scrolling Motion** and **Swiping Motion** (Natural or Inverted), then
-**Slide Workspaces** (**Reach** and **Keep Going Without Lifting**),
+**Slide Workspaces** (**Which Workspaces It Reaches** and **Keep Going Without Lifting**),
 **Window To Workspace**
 (Natural or Inverted: which way a swipe sends the window) and **Tab Swipe
 Distance**, each shown only while a swipe uses it.
@@ -153,7 +153,7 @@ settings passed on the command line are for trying things out.
 
 **Slide Workspaces (Live)** is Hyprland's native `workspace` gesture. It
 picks the target with the `m` selector by default, which walks only the
-workspaces that exist and wraps at the end. **Reach: Every Workspace**
+workspaces that exist and wraps at the end. **Which Workspaces It Reaches: Every Workspace**
 sets `gestures:workspace_swipe_use_r` so it targets by number instead (**Only Open
 Ones** keeps the default), and **Keep Going Without Lifting** sets
 `workspace_swipe_forever`. Omarchy turns Hyprland's `workspaces` animation
