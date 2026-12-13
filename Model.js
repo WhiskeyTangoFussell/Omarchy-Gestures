@@ -1,64 +1,80 @@
 .pragma library
 
-// Shared, UI-free logic for Omagesture.
+// Shared, UI-free logic for Omarchy Gestures.
 //
 // Panel.qml owns pixels; this file owns the action catalogue, the defaults and
-// the command handed to omagesture-apply. The script stays the only thing that
+// the command handed to omarchy-gestures-apply. The script stays the only thing that
 // writes Lua, so the panel and the CLI cannot disagree about what a gesture
 // means.
 
 // Every action the panel offers, in menu order. `value` is the token
-// omagesture-apply understands; `label` is what a person reads.
+// omarchy-gestures-apply understands; `label` is what a person reads.
 //
-// All of these except "Omarchy menu" are native Hyprland gesture actions,
-// which means they animate continuously under your fingers rather than firing
-// at the end of the swipe.
+// Steps fire once per swipe and go back on left, up and pinch-in, forward on
+// right, down and pinch-out; they are what Omarchy's own gestures use.
+// "(live)" actions are native Hyprland gestures that animate continuously
+// under your fingers. Switch workspace and Window to workspace go to the
+// previous one on left / up and the next one on right / down.
 var ACTIONS = [
-  { value: "none",          label: "Nothing" },
-  { value: "workspace",     label: "Switch workspace" },
-  { value: "special",       label: "Scratchpad" },
-  { value: "fullscreen",    label: "Fullscreen" },
-  { value: "maximize",      label: "Maximize" },
-  { value: "float",         label: "Float / tile" },
-  { value: "move_window",   label: "Move window" },
-  { value: "resize_window", label: "Resize window" },
-  { value: "close_window",  label: "Close window" },
-  { value: "zoom",          label: "Zoom screen" },
-  { value: "menu",          label: "Omarchy menu" }
+  { value: "none",              label: "Nothing" },
+  { value: "workspace_step",    label: "Switch Workspace" },
+  { value: "move_to_workspace", label: "Window To Workspace" },
+  { value: "workspace",         label: "Slide Workspaces (Live)" },
+  { value: "tab_prev",          label: "Previous Tab" },
+  { value: "tab_next",          label: "Next Tab" },
+  { value: "console",           label: "Quake Console" },
+  { value: "special",           label: "Scratchpad" },
+  { value: "menu",              label: "Omarchy Menu" },
+  { value: "fullscreen",        label: "Fullscreen" },
+  { value: "maximize",          label: "Maximize" },
+  { value: "float",             label: "Float / Tile" },
+  { value: "move_window",       label: "Move Window (Live)" },
+  { value: "resize_window",     label: "Resize Window (Live)" },
+  { value: "close_window",      label: "Close Window" },
+  { value: "zoom",              label: "Zoom Screen" }
 ]
 
-var CLICK_METHODS = [
-  { value: "clickfinger", label: "Two fingers = right click" },
-  { value: "buttonareas", label: "Bottom-right = right click" }
+// Pinch carries a scale, not a distance, so tab switching is swipe-only.
+var PINCH_ACTIONS = ACTIONS.filter(function (a) { return a.value !== "tab_prev" && a.value !== "tab_next" })
+
+// How far a swipe travels per tab when switching tabs.
+var TAB_DISTANCES = [
+  { value: "short",  label: "Short" },
+  { value: "medium", label: "Medium" },
+  { value: "long",   label: "Long" }
 ]
+
+// Shown beside the name in the panel. Keep in step with manifest.json's
+// "version": a plugin's QML cannot read its manifest.
+var VERSION = "2.0.1"
 
 var DRAG_MODES = [
   { value: "off",         label: "Off" },
-  { value: "threefinger", label: "Three fingers" },
-  { value: "fourfinger",  label: "Four fingers" }
+  { value: "threefinger", label: "Three Fingers" },
+  { value: "fourfinger",  label: "Four Fingers" }
 ]
 
-// How far a workspace swipe travels. Hyprland's default walks only the
-// workspaces that already exist and wraps at the end, which caps you at one
-// past the last open one; "numbered" targets by workspace number instead.
+// How far a continuous workspace slide travels. Hyprland's default walks only
+// the workspaces that already exist and wraps at the end; "numbered" targets
+// by workspace number instead.
 var SWIPE_RANGES = [
-  { value: "numbered", label: "Every workspace" },
-  { value: "existing", label: "Only open ones" }
+  { value: "numbered", label: "Every Workspace" },
+  { value: "existing", label: "Only Open Ones" }
 ]
 
-// What the middle button does. Under `clickfinger` that is a three-finger
-// click, so the first two entries turn a three-finger press-and-drag into
-// window resizing or moving.
+// What the touchpad's middle button (a three-finger click under clickfinger)
+// does. The bind is limited to touchpads, so a mouse's middle button is never
+// affected.
 var MIDDLE_BUTTONS = [
-  { value: "none",       label: "Nothing" },
-  { value: "resize",     label: "Hold & drag to resize" },
-  { value: "move",       label: "Hold & drag to move" },
-  { value: "screenshot", label: "Screenshot region" },
-  { value: "paste",      label: "Paste selection" }
+  { value: "none",       label: "Middle Click (Normal)" },
+  { value: "ignore",     label: "Ignore" },
+  { value: "move",       label: "Hold & Drag To Move" },
+  { value: "resize",     label: "Hold & Drag To Resize" },
+  { value: "screenshot", label: "Screenshot Region" }
 ]
 
 // Mirrors manifest.json's barWidget.defaults and the DEFAULTS block in
-// omagesture-apply.
+// omarchy-gestures-apply.
 //
 // Repeated here on purpose: the shell hands a freshly enabled widget an empty
 // settings object, so reading the manifest alone would generate an empty
@@ -67,39 +83,31 @@ var MIDDLE_BUTTONS = [
 // intended mapping.
 var DEFAULTS = {
   enabled: true,
-  naturalScroll: true,
-  clickMethod: "clickfinger",
   drag: "off",
-  middleButton: "move",
+  middleButton: "none",
   swipeRange: "numbered",
   swipeForever: false,
+  tabDistance: "medium",
 
-  // Two fingers stay unmapped: their swipes are scroll, and a pinch here is
-  // both taken from applications and easy to trigger by accident while resting
-  // two fingers on a buttonpad.
+  // These reproduce Omarchy 4.6.1's own gestures, so turning Omarchy Gestures on
+  // changes nothing until you change something.
+  //
+  // Two fingers stay unmapped: their swipes are scroll and their pinch is
+  // applications' zoom.
   g2PinchIn: "none",
   g2PinchOut: "none",
 
-  // Three fingers: the MacBook reflex. Slide between workspaces, and swipe up
-  // for the Omarchy menu.
-  g3Left: "workspace",
-  g3Right: "workspace",
-  g3Up: "menu",
-  g3Down: "none",
+  g3Left: "workspace_step",
+  g3Right: "workspace_step",
+  g3Up: "console",
+  g3Down: "menu",
   g3PinchIn: "none",
   g3PinchOut: "none",
 
-  // Four fingers resize the focused window, on both axes.
-  //
-  // This is a swipe rather than the more obvious pinch because libinput does
-  // not report pinch on this trackpad above two fingers — a three- or
-  // four-finger squeeze arrives as a horizontal swipe, so a pinch mapping here
-  // would never fire. Mirroring the three-finger workspace swipe was the old
-  // default and bought nothing, since three fingers already do it.
-  g4Left: "resize_window",
-  g4Right: "resize_window",
-  g4Up: "resize_window",
-  g4Down: "resize_window",
+  g4Left: "move_to_workspace",
+  g4Right: "move_to_workspace",
+  g4Up: "none",
+  g4Down: "fullscreen",
   g4PinchIn: "none",
   g4PinchOut: "none"
 }
@@ -134,13 +142,14 @@ function settingsFor(get) {
   return out
 }
 
-function commandFor(scriptPath, get) {
-  return ["bash", scriptPath, JSON.stringify(settingsFor(get))]
+// `flags` are extra options for the script, such as ["--reload"].
+function commandFor(scriptPath, get, flags) {
+  return ["bash", scriptPath].concat(flags || []).concat([JSON.stringify(settingsFor(get))])
 }
 
 // One-line description of the active mapping, for the bar tooltip.
 function summary(get) {
-  if (!get("enabled")) return "Gestures off"
+  if (!get("enabled")) return "Omarchy's default gestures"
 
   var parts = []
   var fingerCounts = [3, 4]
@@ -148,9 +157,9 @@ function summary(get) {
     var n = fingerCounts[f]
     var left = get("g" + n + "Left")
     if (left !== "none" && left === get("g" + n + "Right")) {
-      parts.push(n + " fingers: " + labelFor(left).toLowerCase())
+      parts.push(n + " Fingers ← →: " + labelFor(left))
     }
   }
 
-  return parts.length ? parts.join(" · ") : "Omagesture"
+  return parts.length ? parts.join(" · ") : "Omarchy Gestures"
 }

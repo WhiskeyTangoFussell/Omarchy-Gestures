@@ -1,0 +1,547 @@
+#!/usr/bin/env bash
+#
+# omarchy-gestures-apply — write the gesture map into Omarchy's own gesture config.
+#
+# Usage:
+#   omarchy-gestures-apply '<json>'     apply these settings
+#   omarchy-gestures-apply -            read the settings JSON from stdin
+#   omarchy-gestures-apply              apply the settings saved by the bar widget
+#                                 (or the defaults, if it has saved none)
+#
+#   --print                       write the generated block to stdout, touch nothing
+#   --remove                      take everything back out and hand gestures to Omarchy
+#   --diagnose <log>              write probes that log each gesture instead (omarchy-gestures-diagnose)
+#   --no-reload                   do not run hyprctl reload after a change
+#   --reload                      reload Hyprland even when nothing changed (the
+#                                 panel's Apply button); exits 3 when Hyprland
+#                                 then reports a config error
+#
+# Omarchy 4.6 documents one way to customize gestures, and this follows it:
+#
+#   ~/.config/hypr/hyprland.lua   omarchy_default_gestures = false, before
+#                                 require("default.hypr.omarchy"), so Omarchy's
+#                                 own gestures do not claim the fingers first.
+#                                 Hyprland refuses a second gesture on the same
+#                                 fingers and direction, and unsetting one that
+#                                 does not exist is a config error.
+#   ~/.config/hypr/input.lua      your gestures, here in one block between
+#                                 omarchy-gestures markers. Everything outside the
+#                                 block is left byte for byte as it was.
+#
+# Turning gestures off in the widget (or --remove) comments the flag back out,
+# so Omarchy's defaults return.
+#
+# Unknown keys are ignored and missing ones fall back to DEFAULTS below, so a
+# partial object is always safe. This script is the only thing that writes Lua.
+
+set -uo pipefail
+
+PLUGIN_ID="io.github.whiskeytangofussell.omarchy-gestures"
+HYPR_DIR="${OMARCHY_GESTURES_HYPR_DIR:-$HOME/.config/hypr}"
+INPUT_LUA="$HYPR_DIR/input.lua"
+HYPRLAND_LUA="$HYPR_DIR/hyprland.lua"
+SHELL_JSON="${OMARCHY_GESTURES_SHELL_JSON:-$HOME/.config/omarchy/shell.json}"
+
+BEGIN="-- omarchy-gestures:begin (managed by the Omarchy Gestures bar widget; edits inside this block are overwritten)"
+END="-- omarchy-gestures:end"
+FLAG_ON="omarchy_default_gestures = false -- omarchy-gestures:managed"
+FLAG_INSERTED="omarchy_default_gestures = false -- omarchy-gestures:managed:inserted"
+FLAG_OFF="-- omarchy_default_gestures = false"
+OMARCHY_REQUIRE='require("default.hypr.omarchy")'
+
+MODE=apply
+RELOAD=true
+DIAG_LOG=""
+INPUT=""
+
+while (( $# )); do
+  case "$1" in
+    --print)     MODE=print; shift ;;
+    --remove)    MODE=remove; shift ;;
+    --diagnose)  MODE=diagnose; DIAG_LOG="${2:?--diagnose needs a log path}"; shift 2 ;;
+    --no-reload) RELOAD=false; shift ;;
+    --reload)    RELOAD=force; shift ;;
+    -h|--help)   sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    -)           INPUT="$(timeout 5 head -c 65536)"; shift ;;
+    *)           INPUT="$1"; shift ;;
+  esac
+done
+
+command -v jq >/dev/null || { echo "omarchy-gestures-apply: jq is required" >&2; exit 1; }
+
+# ---------------------------------------------------------------------------
+# Files: atomic edits that keep everything outside our markers as it was
+# ---------------------------------------------------------------------------
+
+# Write through a symlink (dotfile managers link these) instead of replacing it.
+real() { readlink -f -- "$1" 2>/dev/null || printf '%s' "$1"; }
+
+CHANGED=false
+write_if_changed() { # path; new content on stdin
+  local path dir tmp
+  path="$(real "$1")"
+  dir="$(dirname -- "$path")"
+  tmp="$(mktemp "$dir/.omarchy-gestures.XXXXXX")" || { echo "omarchy-gestures-apply: mktemp failed in $dir" >&2; exit 1; }
+  cat > "$tmp"
+  if [[ -f $path ]] && cmp -s "$tmp" "$path"; then
+    rm -f "$tmp"
+    return 0
+  fi
+  if [[ -f $path ]]; then chmod --reference="$path" "$tmp" 2>/dev/null; else chmod 644 "$tmp"; fi
+  mv -f "$tmp" "$path"
+  CHANGED=true
+}
+
+# input.lua without our block, trailing blank lines trimmed so that
+# install/remove cycles do not stack up empty lines.
+input_without_block() {
+  [[ -f $INPUT_LUA ]] || return 0
+  awk '
+    # Early builds of this fork marked the block "omagesture:", so a block
+    # written by one is still found and replaced.
+    /^-- (omarchy-gestures|omagesture):begin/ { skip = 1 }
+    !skip                                     { lines[++n] = $0 }
+    /^-- (omarchy-gestures|omagesture):end/   { skip = 0 }
+    END {
+      while (n > 0 && lines[n] == "") n--
+      for (i = 1; i <= n; i++) print lines[i]
+    }
+  ' "$INPUT_LUA"
+}
+
+set_block() { # block lines on stdin; empty stdin removes the block
+  local block rest
+  block="$(cat)"
+  rest="$(input_without_block)"
+  if [[ -z $block ]]; then
+    [[ -f $INPUT_LUA ]] || return 0
+    printf '%s\n' "$rest" | write_if_changed "$INPUT_LUA"
+  else
+    mkdir -p "$HYPR_DIR"
+    { [[ -n $rest ]] && printf '%s\n\n' "$rest"; printf '%s\n%s\n%s\n' "$BEGIN" "$block" "$END"; } |
+      write_if_changed "$INPUT_LUA"
+  fi
+}
+
+# Turn Omarchy's default gestures off (true) or hand them back (false).
+#
+# Only a line this script marked is ever turned back on; if you set the flag
+# yourself, it is yours and stays.
+set_defaults_off() {
+  local want="$1"
+  if [[ ! -f $HYPRLAND_LUA ]]; then
+    [[ $want == true ]] && echo "omarchy-gestures-apply: $HYPRLAND_LUA not found; Omarchy's gestures stay on" >&2
+    return 0
+  fi
+  if [[ $want == true ]]; then
+    grep -qE '^[[:space:]]*(_G\.)?omarchy_default_gestures[[:space:]]*=[[:space:]]*false' "$HYPRLAND_LUA" && return 0
+    if grep -qxF -- "$FLAG_OFF" "$HYPRLAND_LUA"; then
+      awk -v off="$FLAG_OFF" -v on="$FLAG_ON" '!done && $0 == off { print on; done = 1; next } { print }' \
+        "$HYPRLAND_LUA" | write_if_changed "$HYPRLAND_LUA"
+    elif grep -qxF -- "$OMARCHY_REQUIRE" "$HYPRLAND_LUA"; then
+      awk -v req="$OMARCHY_REQUIRE" -v on="$FLAG_INSERTED" '!done && $0 == req { print on; print ""; done = 1 } { print }' \
+        "$HYPRLAND_LUA" | write_if_changed "$HYPRLAND_LUA"
+    else
+      echo "omarchy-gestures-apply: $OMARCHY_REQUIRE not found in $HYPRLAND_LUA; Omarchy's gestures stay on" >&2
+    fi
+  else
+    grep -qF "omarchy-gestures:managed" "$HYPRLAND_LUA" || return 0
+    # A line we uncommented goes back to its comment; one we inserted goes,
+    # with the blank line inserted after it.
+    awk -v off="$FLAG_OFF" '
+      drop && $0 == ""                    { drop = 0; next }
+      { drop = 0 }
+      index($0, "omarchy-gestures:managed:inserted") { drop = 1; next }
+      index($0, "omarchy-gestures:managed")          { print off; next }
+      { print }
+    ' \
+      "$HYPRLAND_LUA" | write_if_changed "$HYPRLAND_LUA"
+  fi
+}
+
+# Earlier versions of this plugin loaded their own files from blocks at the
+# end of hyprland.lua; take those out wherever they are found. Early builds
+# of this fork marked the flag line "omagesture:managed"; rename it, so that
+# turning the widget off still finds it.
+remove_legacy() {
+  if [[ -f $HYPRLAND_LUA ]] && grep -qF -- "-- omagesture:managed" "$HYPRLAND_LUA"; then
+    sed 's/-- omagesture:managed/-- omarchy-gestures:managed/' "$HYPRLAND_LUA" | write_if_changed "$HYPRLAND_LUA"
+  fi
+  if [[ -f $HYPRLAND_LUA ]] && grep -qE -- '-- omagesture:(pre:)?begin' "$HYPRLAND_LUA"; then
+    awk '
+      /^-- omagesture:(pre:)?begin/ { skip = 1 }
+      !skip                         { lines[++n] = $0 }
+      /^-- omagesture:(pre:)?end/   { skip = 0 }
+      END {
+        while (n > 0 && lines[n] == "") n--
+        for (i = 1; i <= n; i++) print lines[i]
+      }
+    ' "$HYPRLAND_LUA" | write_if_changed "$HYPRLAND_LUA"
+  fi
+  local f
+  for f in "$HYPR_DIR/omagesture.lua" "$HYPR_DIR/omagesture_pre.lua"; do
+    [[ -f $f ]] && rm -f -- "$f" && CHANGED=true
+  done
+}
+
+finish() {
+  if [[ $RELOAD == force || ( $CHANGED == true && $RELOAD == true ) ]]; then
+    timeout 5 hyprctl reload >/dev/null 2>&1
+  fi
+  if [[ $RELOAD == force ]]; then
+    local errors
+    errors="$(timeout 3 hyprctl configerrors 2>/dev/null | head -c 4096 | grep -v '^[[:space:]]*$')"
+    if [[ -n $errors ]]; then
+      printf '%s\n' "$errors" >&2
+      exit 3
+    fi
+  fi
+  exit 0
+}
+
+if [[ $MODE == remove ]]; then
+  remove_legacy
+  set_block </dev/null
+  set_defaults_off false
+  finish
+fi
+
+# ---------------------------------------------------------------------------
+# Diagnostic probes
+# ---------------------------------------------------------------------------
+if [[ $MODE == diagnose ]]; then
+  [[ $DIAG_LOG =~ ^[A-Za-z0-9/._-]+$ ]] || { echo "omarchy-gestures-apply: unsafe log path" >&2; exit 1; }
+  remove_legacy
+  set_defaults_off true
+  set_block <<LUA
+-- TEMPORARY DIAGNOSTIC written by omarchy-gestures-diagnose. Restore with: omarchy-gestures-diagnose --stop
+hl.config({ input = { touchpad = { drag_3fg = 0 } } })
+local omarchy_gestures_log = "$DIAG_LOG"
+local function omarchy_gestures_probe(name)
+  local fired = false
+  local function hit()
+    if fired then return end
+    fired = true
+    local f = io.open(omarchy_gestures_log, "a")
+    if f then f:write(name .. "\n"); f:close() end
+    hl.notification.create({ text = "gesture: " .. name, timeout = 1500 })
+  end
+  return { start = function() fired = false end, update = hit, finish = function() fired = false end }
+end
+for _, fingers in ipairs({ 2, 3, 4 }) do
+  for _, dir in ipairs({ "horizontal", "vertical", "pinch" }) do
+    hl.gesture({ fingers = fingers, direction = dir, action = omarchy_gestures_probe(fingers .. " fingers " .. string.upper(dir)) })
+  end
+end
+LUA
+  finish
+fi
+
+# ---------------------------------------------------------------------------
+# Settings
+# ---------------------------------------------------------------------------
+# Kept in sync with manifest.json's barWidget.defaults and Model.js DEFAULTS.
+# They reproduce Omarchy 4.6.1's own gestures, so turning the widget on changes
+# nothing until you change something.
+read -r -d '' DEFAULTS <<'JSON'
+{
+  "enabled": true,
+  "drag": "off",
+  "middleButton": "none",
+  "swipeRange": "numbered",
+  "swipeForever": false,
+  "tabDistance": "medium",
+
+  "g2PinchIn": "none",
+  "g2PinchOut": "none",
+
+  "g3Left": "workspace_step",
+  "g3Right": "workspace_step",
+  "g3Up": "console",
+  "g3Down": "menu",
+  "g3PinchIn": "none",
+  "g3PinchOut": "none",
+
+  "g4Left": "move_to_workspace",
+  "g4Right": "move_to_workspace",
+  "g4Up": "none",
+  "g4Down": "fullscreen",
+  "g4PinchIn": "none",
+  "g4PinchOut": "none"
+}
+JSON
+
+# No settings given: use what the bar widget saved, inline in its bar entry.
+if [[ -z $INPUT && -f $SHELL_JSON ]]; then
+  INPUT="$(head -c 1048576 "$SHELL_JSON" |
+    jq -c --arg id "$PLUGIN_ID" 'first(.. | objects | select(.id? == $id)) // {} | del(.id)' 2>/dev/null)"
+fi
+[[ -n $INPUT ]] || INPUT="{}"
+if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$INPUT"; then
+  echo "omarchy-gestures-apply: settings are not a JSON object" >&2
+  exit 1
+fi
+
+SETTINGS="$(jq -s '.[0] * .[1]' <<<"$DEFAULTS
+$INPUT")" || exit 1
+
+# Deliberately not `.[$k] // "none"`: jq's alternative operator fires on false
+# as well as on null, which would quietly turn `false` into "none".
+get() { jq -r --arg k "$1" 'if has($k) and .[$k] != null then .[$k] else "none" end | tostring' <<<"$SETTINGS"; }
+
+enabled="$(get enabled)"
+drag="$(get drag)"
+middle_button="$(get middleButton)"
+swipe_range="$(get swipeRange)"
+swipe_forever="$(get swipeForever)"
+tab_distance="$(get tabDistance)"
+
+DIRS=(Left Right Up Down PinchIn PinchOut)
+declare -A ACTION
+for fi in 2 3 4; do
+  for d in "${DIRS[@]}"; do
+    ACTION[$fi,$d]="$(get "g${fi}${d}")"
+  done
+done
+
+# ---------------------------------------------------------------------------
+# Generate the block
+# ---------------------------------------------------------------------------
+OUT=()
+emit() { OUT+=("$1"); }
+
+mapped() { # fingers -> 0 when any of its slots does something
+  local fi="$1" d
+  for d in "${DIRS[@]}"; do
+    [[ ${ACTION[$fi,$d]} != none ]] && return 0
+  done
+  return 1
+}
+
+uses() { # token -> 0 when some slot is mapped to it
+  local fi d
+  for fi in 2 3 4; do
+    for d in "${DIRS[@]}"; do
+      [[ ${ACTION[$fi,$d]} == "$1" ]] && return 0
+    done
+  done
+  return 1
+}
+
+# --- multi-finger drag ------------------------------------------------------
+# A multi-finger drag and a swipe of the same finger count cannot both exist:
+# libinput gives the contact to the drag. With the widget off, Omarchy's own
+# gestures hold three and four fingers.
+case "$drag" in
+  threefinger) drag_value=1; drag_fingers=3 ;;
+  fourfinger)  drag_value=2; drag_fingers=4 ;;
+  *)           drag_value=0; drag_fingers=0 ;;
+esac
+if (( drag_value )); then
+  if [[ $enabled != true ]] || mapped "$drag_fingers"; then
+    emit "-- Multi-finger drag is off: ${drag_fingers}-finger swipes are mapped, and libinput"
+    emit "-- can only give those fingers to one of the two."
+  else
+    emit "hl.config({ input = { touchpad = { drag_3fg = $drag_value } } })"
+  fi
+fi
+
+# --- middle button ----------------------------------------------------------
+# Under clickfinger the touchpad's middle button is a three-finger click. The
+# bind is limited to touchpads, as in Omarchy's input.lua example, so a real
+# mouse's middle button keeps working.
+if [[ $middle_button != none ]]; then
+  pads=()
+  while IFS= read -r name; do
+    [[ $name =~ ^[a-z0-9][a-z0-9:_./+-]{0,127}$ ]] && pads+=("\"$name\"")
+  done < <(timeout 3 hyprctl devices -j 2>/dev/null | head -c 1048576 |
+           jq -r '.mice[]?.name | select(type == "string" and test("touchpad"))' 2>/dev/null)
+  if (( ${#pads[@]} == 0 )); then
+    emit "-- Middle click is not bound: Hyprland lists no touchpad."
+  else
+    list="$(IFS=,; printf '%s' "${pads[*]}")"; list="${list//,/, }"
+    device="device = { inclusive = true, list = { $list } }"
+    case "$middle_button" in
+      move)       emit "hl.bind(\"mouse:274\", hl.dsp.window.drag(), { mouse = true, $device })" ;;
+      resize)     emit "hl.bind(\"mouse:274\", hl.dsp.window.resize(), { mouse = true, $device })" ;;
+      screenshot) emit "hl.bind(\"mouse:274\", function() hl.dispatch(hl.dsp.exec_cmd(\"omarchy-capture-screenshot region\")) end, { $device })" ;;
+      ignore)     emit "hl.bind(\"mouse:274\", function() end, { $device })" ;;
+    esac
+  fi
+fi
+
+if [[ $enabled == true ]]; then
+  # --- workspace swipe reach (continuous swipe only) -------------------------
+  # Hyprland's `m` selector walks only the workspaces that exist and wraps at
+  # the end; `r` targets by number, so the swipe keeps going to 4, 5, 6.
+  if uses workspace; then
+    [[ $swipe_range == existing ]] && use_r=false || use_r=true
+    [[ $swipe_forever == true ]] && forever=true || forever=false
+    emit "hl.config({ gestures = { workspace_swipe_use_r = $use_r, workspace_swipe_forever = $forever } })"
+  fi
+
+  if uses resize_window; then
+    # Hyprland's native `resize` gesture registers but leaves tiled windows
+    # alone, so feed each motion delta into the dispatcher SUPER + right-drag
+    # uses. The edge tracks your fingers instead of jumping at the end.
+    emit 'local function omarchy_gestures_resize(axis)'
+    emit '  return {'
+    emit '    start = function() end,'
+    emit '    update = function(event)'
+    emit '      local d = event and event.delta'
+    emit '      if not d then return end'
+    emit '      local dx = (axis == "x") and (d.x or 0) or 0'
+    emit '      local dy = (axis == "y") and (d.y or 0) or 0'
+    emit '      if dx == 0 and dy == 0 then return end'
+    emit '      hl.dispatch(hl.dsp.window.resize({ x = dx, y = dy, relative = true }))'
+    emit '    end,'
+    emit '    finish = function() end,'
+    emit '  }'
+    emit 'end'
+  fi
+
+  if uses tab_prev || uses tab_next; then
+    # Tabs: Ctrl+PageUp / Ctrl+PageDown to the focused window, which every
+    # major browser (and most tabbed apps) reads as previous / next tab in
+    # strip order. Ctrl+Tab is avoided: some browsers set it to recently-used
+    # order. Down and up are sent separately, with a timer between, as
+    # Omarchy's clipboard shortcuts do, because send_shortcut can leave a
+    # synthetic key stuck.
+    #
+    # Continuous: the first tab changes after a short distance, then one more
+    # for every step of travel, so one long swipe crosses several tabs. With
+    # both halves of an axis mapped, the count is signed, so reversing the
+    # swipe walks back.
+    case "$tab_distance" in
+      short) first=20; step=80 ;;
+      long)  first=50; step=220 ;;
+      *)     first=30; step=140 ;;
+    esac
+    emit 'local function omarchy_gestures_key(key)'
+    emit '  hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = key, state = "down" }))'
+    emit '  hl.timer(function()'
+    emit '    hl.dispatch(hl.dsp.send_key_state({ mods = "CTRL", key = key, state = "up" }))'
+    emit '  end, { timeout = 30, type = "oneshot" })'
+    emit 'end'
+    emit '-- mode: "signed" (positive = next), "flipped" (positive = previous),'
+    emit '-- "next" or "prev" (distance either way counts).'
+    emit 'local function omarchy_gestures_tabs(axis, mode)'
+    emit "  local first, step = $first, $step"
+    emit '  local travel, taken = 0, 0'
+    emit '  local function update(event)'
+    emit '    local d = event and event.delta'
+    emit '    if not d then return end'
+    emit '    local v = (axis == "x") and (d.x or 0) or (d.y or 0)'
+    emit '    if mode == "flipped" then v = -v elseif mode ~= "signed" then v = math.abs(v) end'
+    emit '    travel = travel + v'
+    emit '    local size = math.abs(travel)'
+    emit '    local want = 0'
+    emit '    if size >= first then want = math.floor((size - first) / step) + 1 end'
+    emit '    if travel < 0 then want = -want end'
+    emit '    while taken < want do'
+    emit '      taken = taken + 1'
+    emit '      omarchy_gestures_key(mode == "prev" and "Prior" or "Next")'
+    emit '    end'
+    emit '    while taken > want do'
+    emit '      taken = taken - 1'
+    emit '      omarchy_gestures_key("Prior")'
+    emit '    end'
+    emit '  end'
+    emit '  return {'
+    emit '    start = function(e) travel, taken = 0, 0; update(e) end,'
+    emit '    update = update,'
+    emit '    finish = function() travel, taken = 0, 0 end,'
+    emit '  }'
+    emit 'end'
+  fi
+
+  # Render an action token as the Lua after `direction`. Empty for "none".
+  # $2 is the direction: steps go back on left, up and pinch-in, and forward on
+  # right, down and pinch-out; resize needs to know its axis.
+  action_lua() {
+    local step="+1"
+    case "$2" in left|up|pinchin) step="-1" ;; esac
+    case "$1" in
+      workspace_step)    printf 'action = function() hl.dispatch(hl.dsp.focus({ workspace = "r%s" })) end' "$step" ;;
+      move_to_workspace) printf 'action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r%s" })) end' "$step" ;;
+      workspace)         printf 'action = "workspace"' ;;
+      move_window)       printf 'action = "move"' ;;
+      resize_window)
+        case "$2" in
+          vertical|up|down) printf 'action = omarchy_gestures_resize("y")' ;;
+          *)                printf 'action = omarchy_gestures_resize("x")' ;;
+        esac ;;
+      close_window)      printf 'action = "close"' ;;
+      fullscreen)        printf 'action = "fullscreen"' ;;
+      maximize)          printf 'action = "fullscreen", mode = "maximize"' ;;
+      float)             printf 'action = "float"' ;;
+      special)           printf 'action = "special", workspace_name = "scratchpad"' ;;
+      console)           printf 'action = "special", workspace_name = "qconsole"' ;;
+      zoom)              printf 'action = "cursorZoom", zoom_level = 2' ;;
+      menu)              printf 'action = function() hl.dispatch(hl.dsp.global("omarchy:menu.root")) end' ;;
+      tab_prev|tab_next)
+        # Swipes only: a pinch carries a scale, not a distance.
+        local axis=x mode=next
+        case "$2" in pinch*) return 0 ;; vertical|up|down) axis=y ;; esac
+        [[ $1 == tab_prev ]] && mode=prev
+        printf 'action = omarchy_gestures_tabs("%s", "%s")' "$axis" "$mode" ;;
+      tabs_signed|tabs_flipped)
+        local axis=x mode=signed
+        [[ $2 == vertical ]] && axis=y
+        [[ $1 == tabs_flipped ]] && mode=flipped
+        printf 'action = omarchy_gestures_tabs("%s", "%s")' "$axis" "$mode" ;;
+      *)                 printf '' ;;
+    esac
+  }
+
+  gesture() { # fingers direction token
+    local body; body="$(action_lua "$3" "$2")"
+    [[ -n $body ]] || return 0
+    emit "hl.gesture({ fingers = $1, direction = \"$2\", $body })"
+  }
+
+  # Continuous actions follow your fingers only in the combined form
+  # (horizontal, vertical, pinch), which also shadows its two halves, so
+  # matching halves collapse into it. Steps need to know which way they go,
+  # so they always stay per direction.
+  for fi in 2 3 4; do
+    for axis in "horizontal:Left:Right" "vertical:Up:Down" "pinch:PinchIn:PinchOut"; do
+      IFS=: read -r combined lo hi <<<"$axis"
+      a="${ACTION[$fi,$lo]}"; b="${ACTION[$fi,$hi]}"
+      if [[ $a == "$b" && $a =~ ^(workspace|move_window|resize_window|zoom)$ ]]; then
+        gesture "$fi" "$combined" "$a"
+      elif [[ $combined != pinch && $a == tab_prev && $b == tab_next ]]; then
+        # Previous one way, next the other: one gesture for the whole axis,
+        # so a swipe that reverses walks back through the tabs it crossed.
+        gesture "$fi" "$combined" tabs_signed
+      elif [[ $combined != pinch && $a == tab_next && $b == tab_prev ]]; then
+        gesture "$fi" "$combined" tabs_flipped
+      else
+        gesture "$fi" "${lo,,}" "$a"
+        gesture "$fi" "${hi,,}" "$b"
+      fi
+    done
+  done
+fi
+
+# ---------------------------------------------------------------------------
+# Write
+# ---------------------------------------------------------------------------
+if [[ $MODE == print ]]; then
+  echo "-- hyprland.lua: omarchy_default_gestures = $([[ $enabled == true ]] && echo false || echo 'unset (Omarchy defaults on)')"
+  echo "-- input.lua:"
+  (( ${#OUT[@]} )) && printf '%s\n' "$BEGIN" "${OUT[@]}" "$END"
+  exit 0
+fi
+
+remove_legacy
+if [[ $enabled == true ]]; then
+  # Flag first, then gestures: a reload between the two then sees neither
+  # Omarchy's gestures nor ours, rather than both claiming the same fingers.
+  set_defaults_off true
+  printf '%s\n' "${OUT[@]}" | set_block
+else
+  if (( ${#OUT[@]} )); then printf '%s\n' "${OUT[@]}" | set_block; else set_block </dev/null; fi
+  set_defaults_off false
+fi
+finish

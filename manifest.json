@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "io.github.heroesofcode.omagesture",
-  "name": "Omagesture",
-  "version": "1.0.0",
-  "author": "heroesofcode",
+  "id": "io.github.whiskeytangofussell.omarchy-gestures",
+  "name": "Omarchy-Gestures",
+  "version": "2.0.1",
+  "author": "WhiskeyTangoFussell",
   "license": "MIT",
-  "description": "MacBook-style multi-touch gestures for Hyprland. Swipe three fingers to slide between workspaces, and map every other swipe and pinch to a window action from the bar.",
+  "description": "Customize Omarchy's touchpad gestures from the bar, including swiping between browser tabs. Edits the gesture config the way Omarchy documents it: your gestures in hypr/input.lua, Omarchy's defaults switched off while yours are on.",
   "kinds": [
     "bar-widget"
   ],
@@ -13,7 +13,7 @@
     "barWidget": "Panel.qml"
   },
   "barWidget": {
-    "displayName": "Omagesture",
+    "displayName": "Omarchy Gestures",
     "description": "Map trackpad swipes and pinches to workspace and window actions, and tune click behaviour, without leaving the bar.",
     "category": "Input",
     "aliases": [
@@ -30,57 +30,38 @@
     "defaultSection": "right",
     "defaults": {
       "enabled": true,
-      "naturalScroll": true,
-      "clickMethod": "clickfinger",
       "drag": "off",
-      "middleButton": "move",
+      "middleButton": "none",
       "swipeRange": "numbered",
       "swipeForever": false,
       "g2PinchIn": "none",
       "g2PinchOut": "none",
-      "g3Left": "workspace",
-      "g3Right": "workspace",
-      "g3Up": "menu",
-      "g3Down": "none",
+      "g3Left": "workspace_step",
+      "g3Right": "workspace_step",
+      "g3Up": "console",
+      "g3Down": "menu",
       "g3PinchIn": "none",
       "g3PinchOut": "none",
-      "g4Left": "resize_window",
-      "g4Right": "resize_window",
-      "g4Up": "resize_window",
-      "g4Down": "resize_window",
+      "g4Left": "move_to_workspace",
+      "g4Right": "move_to_workspace",
+      "g4Up": "none",
+      "g4Down": "fullscreen",
       "g4PinchIn": "none",
-      "g4PinchOut": "none"
+      "g4PinchOut": "none",
+      "tabDistance": "medium"
     },
     "schema": [
       {
         "key": "enabled",
         "type": "boolean",
-        "label": "Gestures enabled",
+        "label": "Use Omarchy Gestures",
         "defaultValue": true,
-        "description": "Turn every mapped swipe and pinch off at once. Click and scroll tuning still applies."
-      },
-      {
-        "key": "naturalScroll",
-        "type": "boolean",
-        "label": "Natural scrolling",
-        "defaultValue": true,
-        "description": "Content follows your fingers, as on macOS."
-      },
-      {
-        "key": "clickMethod",
-        "type": "enum",
-        "label": "Click method",
-        "options": [
-          "clickfinger",
-          "buttonareas"
-        ],
-        "defaultValue": "clickfinger",
-        "description": "clickfinger: two fingers anywhere is a right click. buttonareas: the bottom-right corner is the right button."
+        "description": "Off hands gestures back to Omarchy's defaults."
       },
       {
         "key": "drag",
         "type": "enum",
-        "label": "Multi-finger drag",
+        "label": "Multi-Finger Drag",
         "options": [
           "off",
           "threefinger",
@@ -92,21 +73,21 @@
       {
         "key": "middleButton",
         "type": "enum",
-        "label": "Middle click (three fingers)",
+        "label": "Middle Click (Three Fingers)",
         "options": [
           "none",
-          "resize",
+          "ignore",
           "move",
-          "screenshot",
-          "paste"
+          "resize",
+          "screenshot"
         ],
-        "defaultValue": "move",
-        "description": "With clickfinger, the middle button is a three-finger click. move/resize turn a three-finger press-and-drag into window handling; move is the one that needs the pointer, since a tiled window swaps with whatever sits under the cursor. Any setting other than none consumes middle click, so applications stop receiving it."
+        "defaultValue": "none",
+        "description": "What the touchpad's middle button (a three-finger click under clickfinger) does. Limited to touchpads, so a mouse's middle button is never affected. move and resize turn a three-finger press-and-drag into window handling."
       },
       {
         "key": "swipeRange",
         "type": "enum",
-        "label": "Workspace swipe reaches",
+        "label": "Workspace Swipe Reaches",
         "options": [
           "numbered",
           "existing"
@@ -117,26 +98,41 @@
       {
         "key": "swipeForever",
         "type": "boolean",
-        "label": "Keep swiping without lifting",
+        "label": "Keep Swiping Without Lifting",
         "defaultValue": false,
         "description": "Cross several workspaces in one continuous motion instead of one per swipe."
       },
       {
+        "key": "tabDistance",
+        "type": "enum",
+        "label": "Tab Swipe Distance",
+        "options": [
+          "short",
+          "medium",
+          "long"
+        ],
+        "defaultValue": "medium",
+        "description": "How far a swipe travels per tab when a swipe is mapped to previous or next tab. One long swipe crosses several tabs."
+      },
+      {
         "key": "g2PinchIn",
         "type": "enum",
-        "label": "Two fingers · pinch in",
+        "label": "Two Fingers · Pinch In",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
         "defaultValue": "none",
         "description": "Two-finger pinch is consumed by the compositor, so browsers and image viewers lose their own pinch-to-zoom while it is mapped."
@@ -144,19 +140,22 @@
       {
         "key": "g2PinchOut",
         "type": "enum",
-        "label": "Two fingers · pinch out",
+        "label": "Two Fingers · Pinch Out",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
         "defaultValue": "none",
         "description": "Two-finger pinch is consumed by the compositor, so browsers and image viewers lose their own pinch-to-zoom while it is mapped."
@@ -164,228 +163,280 @@
       {
         "key": "g3Left",
         "type": "enum",
-        "label": "Three fingers · left",
+        "label": "Three Fingers · Left",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
-        "defaultValue": "workspace"
+        "defaultValue": "workspace_step"
       },
       {
         "key": "g3Right",
         "type": "enum",
-        "label": "Three fingers · right",
+        "label": "Three Fingers · Right",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
-        "defaultValue": "workspace"
+        "defaultValue": "workspace_step"
       },
       {
         "key": "g3Up",
         "type": "enum",
-        "label": "Three fingers · up",
+        "label": "Three Fingers · Up",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
-        "defaultValue": "menu"
+        "defaultValue": "console"
       },
       {
         "key": "g3Down",
         "type": "enum",
-        "label": "Three fingers · down",
+        "label": "Three Fingers · Down",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
-        "defaultValue": "none"
+        "defaultValue": "menu"
       },
       {
         "key": "g3PinchIn",
         "type": "enum",
-        "label": "Three fingers · pinch in",
+        "label": "Three Fingers · Pinch In",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
         "defaultValue": "none"
       },
       {
         "key": "g3PinchOut",
         "type": "enum",
-        "label": "Three fingers · pinch out",
+        "label": "Three Fingers · Pinch Out",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
         "defaultValue": "none"
       },
       {
         "key": "g4Left",
         "type": "enum",
-        "label": "Four fingers · left",
+        "label": "Four Fingers · Left",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
-        "defaultValue": "resize_window"
+        "defaultValue": "move_to_workspace"
       },
       {
         "key": "g4Right",
         "type": "enum",
-        "label": "Four fingers · right",
+        "label": "Four Fingers · Right",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
-        "defaultValue": "resize_window"
+        "defaultValue": "move_to_workspace"
       },
       {
         "key": "g4Up",
         "type": "enum",
-        "label": "Four fingers · up",
+        "label": "Four Fingers · Up",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
-        "defaultValue": "resize_window"
+        "defaultValue": "none"
       },
       {
         "key": "g4Down",
         "type": "enum",
-        "label": "Four fingers · down",
+        "label": "Four Fingers · Down",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
-        "defaultValue": "resize_window"
+        "defaultValue": "fullscreen"
       },
       {
         "key": "g4PinchIn",
         "type": "enum",
-        "label": "Four fingers · pinch in",
+        "label": "Four Fingers · Pinch In",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
         "defaultValue": "none"
       },
       {
         "key": "g4PinchOut",
         "type": "enum",
-        "label": "Four fingers · pinch out",
+        "label": "Four Fingers · Pinch Out",
         "options": [
           "none",
+          "workspace_step",
+          "move_to_workspace",
           "workspace",
+          "console",
           "special",
+          "menu",
           "fullscreen",
           "maximize",
           "float",
           "move_window",
           "resize_window",
           "close_window",
-          "zoom",
-          "menu"
+          "zoom"
         ],
         "defaultValue": "none"
       }

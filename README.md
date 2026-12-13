@@ -1,105 +1,132 @@
-# Omagesture
+# Omarchy Gestures
 
-MacBook-style multi-touch gestures for Hyprland, configured from the Omarchy bar.
+Customize Omarchy's touchpad gestures from the bar, including swiping between
+browser tabs. A fork of [heroesofcode/omagesture](https://github.com/heroesofcode/omagesture),
+rebuilt for Omarchy 4.6.1 (Hyprland 0.57) to edit gestures the way Omarchy
+documents it instead of generating config of its own.
 
-Three fingers slide between workspaces, and the workspace follows your fingers
-in real time rather than jumping at the end of the swipe — that part is
-Hyprland's native `workspace` gesture action, not a script pretending.
-
-![The Omagesture panel in the Omarchy bar](preview.png)
+![The Omarchy Gestures panel in the Omarchy bar](preview.png)
 
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/heroesofcode/omagesture --enable
+omarchy plugin add https://github.com/WhiskeyTangoFussell/Omarchy-Gestures --enable
 ```
 
-Needs Omarchy 4 (for the bar plugin API) and a multi-touch trackpad. It was
-built and tested on a MacBook's internal trackpad under Hyprland; the gesture
-mapping is generic, but see the notes at the bottom for what varies by
-hardware.
+Needs Omarchy 4.6 or later and a multi-touch trackpad. The scripts use
+`hyprctl`, `jq`, `awk`, `sed` and `grep`, which ship with Omarchy.
 
-The scripts shell out to `hyprctl`, `jq`, `awk`, `sed` and `grep`, and
-`omagesture-diagnose` additionally uses `libinput`. All of these already ship
-with Omarchy, so there is nothing extra to install.
+## Where your gestures go
+
+Omarchy's `~/.config/hypr/hyprland.lua` says how to replace its gestures:
+set `omarchy_default_gestures = false`, and add your own in `hypr/input.lua`.
+Omarchy Gestures does exactly that, and nothing else:
+
+- In `hyprland.lua` it uncomments the `-- omarchy_default_gestures = false`
+  line that is already there (or adds one before `require("default.hypr.omarchy")`),
+  marked `-- omarchy-gestures:managed`.
+- In `input.lua` it writes your gestures in one block at the end, between
+  `-- omarchy-gestures:begin` and `-- omarchy-gestures:end`. Everything outside the block
+  stays as it was.
+
+Hyprland refuses a second gesture on the same fingers and direction, and
+unsetting one that does not exist is a config error, even inside `pcall`, so
+switching Omarchy's defaults off as a whole is the only reliable way to replace
+them.
+
+Turn Omarchy Gestures off (the switch in the panel, or right-click the bar icon) and
+the flag goes back to a comment and the gestures leave the block: you are back
+on Omarchy's defaults. Hyprland reloads only when a file actually changed.
 
 ## Defaults
 
+The defaults are Omarchy 4.6.1's own gestures, so turning Omarchy Gestures on changes
+nothing until you change something:
+
 | Gesture | Action |
 |---|---|
-| Three fingers ← → | Switch workspace (continuous) |
-| Three fingers ↑ | Omarchy menu |
-| Four fingers ← → ↑ ↓ | Resize the focused window (continuous) |
-| Three-finger click, hold and drag | Move the window (swaps with whatever is under the cursor) |
+| Three fingers ← → | Previous / next workspace |
+| Three fingers ↑ | Quake console |
+| Three fingers ↓ | Omarchy menu |
+| Four fingers ← → | Move window to previous / next workspace |
+| Four fingers ↓ | Fullscreen |
 
-Also sets: natural scrolling on, two-finger right click (`clickfinger`),
-multi-finger drag off.
+Every swipe direction (three and four fingers) and every pinch (two, three and
+four fingers) can be set to: nothing, switch workspace, window to workspace,
+slide workspaces (live), previous tab, next tab, Quake console, scratchpad,
+Omarchy menu, fullscreen, maximize, float / tile, move window (live), resize
+window (live), close window, or zoom screen. *Switch workspace* and *Window to
+workspace* go to the previous workspace on ← and ↑, and the next on → and ↓.
+*(live)* actions animate under your fingers.
 
-Every slot is remappable to: nothing, switch workspace, scratchpad, fullscreen,
-maximize, float/tile, move window, resize window, close window, zoom screen, or
-the Omarchy menu.
+## Swiping between tabs
+
+*Previous tab* and *Next tab* send Ctrl+PageUp and Ctrl+PageDown to the focused
+window. Every major browser reads those as the tab to the left and right
+(Ctrl+Tab is avoided: some browsers set it to most-recently-used order), and so
+do many other tabbed apps.
+
+Tab swipes are continuous: the first tab changes after a short distance and
+then one more for every further stretch of travel, so one long swipe crosses
+several tabs. Put *Previous tab* and *Next tab* on opposite directions of the
+same fingers (say four fingers ← and →) and they become one gesture: reverse
+the swipe without lifting and it walks back through the tabs it crossed. **Tab
+swipe → Distance per tab** sets how far each tab takes.
+
+Tab switching is offered on swipes only: a pinch carries a scale, not a
+distance.
+
+## Touchpad settings
+
+Natural scrolling and the click method are not here: OmaControl and
+`input.lua` already own those, and two tools writing one setting fight. The
+panel keeps the two touchpad settings that interact with gestures:
+
+- **Middle click**: what the touchpad's three-finger click does: a normal
+  middle click, nothing, hold and drag to move or resize the window, or a
+  region screenshot. The bind is limited to touchpads, as in Omarchy's
+  `input.lua` example, so a mouse's middle button is never affected.
+- **Multi-finger drag**: libinput gives three or four fingers either to a drag
+  or to swipes, never both, so the drag is dropped (and the panel says so)
+  while swipes of the same finger count are mapped, or while Omarchy's own
+  gestures hold them.
 
 ## Using it
 
-Click the 󰠡 icon in the bar. Right-clicking the icon toggles all gestures off
-and on without opening the panel.
+Click the 󰠡 icon in the bar. Right-clicking the icon switches between your map
+and Omarchy's defaults without opening the panel.
 
-The panel edits whole axes (← → as one control) because a continuous workspace
-swipe is a single gesture covering both directions. The per-direction keys are
-still editable from the plugin's entry in the shell settings schema if you want
-an asymmetric map.
+Each swipe direction has its own setting, since Omarchy's own map puts different
+actions on up and down. When both directions of an axis get the same
+follow-your-fingers action (slide workspaces, move, resize, zoom), they are
+joined into one continuous gesture. Pinch in and out are set together.
 
 ## From a terminal
 
-`omagesture-apply` is the only thing that writes Lua; the panel shells out to
+`omarchy-gestures-apply` is the only thing that writes Lua; the panel shells out to
 it. Missing keys fall back to the defaults, so partial objects are fine.
 
 ```bash
-./omagesture-apply '{"g3Up":"fullscreen"}'   # apply
-./omagesture-apply --print                   # show the default Lua, write nothing
-echo '{"enabled":false}' | ./omagesture-apply -
+./omarchy-gestures-apply                           # apply the map the panel saved
+./omarchy-gestures-apply '{"g4Left":"tab_prev","g4Right":"tab_next"}'
+./omarchy-gestures-apply --print                   # show what would be written, change nothing
+./omarchy-gestures-apply --remove                  # take it all out, back to Omarchy's defaults
 
-./omagesture-diagnose                        # name every gesture as it arrives
-./omagesture-diagnose --stop                 # tally what fired, restore config
+./omarchy-gestures-diagnose                        # name every gesture as it arrives
+./omarchy-gestures-diagnose --stop                 # tally what fired, restore your map
 ```
 
-Note that the panel rewrites the file from its own saved settings the next time
-anything changes, so terminal edits are for trying things out, not for
-persisting them.
+The panel writes its saved settings again the next time anything changes, so
+settings passed on the command line are for trying things out.
 
-## How it reaches Hyprland
+## Slide workspaces: how far it reaches
 
-`omagesture-apply` writes `~/.config/hypr/omagesture.lua` and calls
-`omagesture-require`, which appends a marked block to `~/.config/hypr/hyprland.lua`:
-
-```lua
--- omagesture:begin (managed by io.github.heroesofcode.omagesture — do not edit)
-pcall(require, "hypr.omagesture")
--- omagesture:end
-```
-
-The block goes last on purpose. Hyprland cannot unbind a gesture: the first
-registration of an axis wins and later ones fail as "overshadowed". Loading
-last means a hand-written gesture in `input.lua` quietly takes precedence over
-ours instead of breaking the config.
-
-## How far the workspace swipe reaches
-
-Hyprland picks the swipe target with its `m` selector by default, which walks
-only the workspaces that currently exist and wraps at the end. With workspaces
-1 and 2 open you reach a third (created on the fly) and then you are stuck:
-workspace 3 is empty, so there is no "last non-empty workspace" to create a
-fourth past.
-
-Omagesture defaults to **Reaches: every workspace**, which sets
-`gestures:workspace_swipe_use_r`. The `r` selector targets by workspace
-*number*, so the swipe keeps going to 4, 5, 6 and back down whether or not
-those workspaces exist yet. Empty ones are destroyed when you leave them, so
-nothing accumulates.
-
-Set it back to **Only open ones** for Hyprland's stock behaviour. **Keep
-swiping without lifting** (`workspace_swipe_forever`) lets one long motion
-cross several workspaces instead of one per swipe.
+*Slide workspaces (follows fingers)* is Hyprland's native `workspace` gesture.
+It picks the target with the `m` selector by default, which walks only the
+workspaces that exist and wraps at the end. **Reaches: every workspace** sets
+`gestures:workspace_swipe_use_r` so it targets by number instead, and **Keep
+swiping without lifting** sets `workspace_swipe_forever`. Omarchy's own
+*previous / next workspace* step needs neither.
 
 ## Why move is a click-drag and resize is a swipe
 
@@ -108,12 +135,9 @@ cursor, so the gesture has to carry a pointer position. Resizing does not — it
 is a magnitude, and a swipe expresses that fine.
 
 So the one mechanism that moves the pointer (press the trackpad with three
-fingers and drag, which `clickfinger` reports as a middle-button drag) is spent
-on moving, and resizing lives on the four-finger swipe. This is the same split
-as `SUPER` plus a mouse button, minus the keyboard.
-
-Swap them from the panel: **Middle click** offers *Hold & drag to move* and
-*Hold & drag to resize*.
+fingers and drag, which `clickfinger` reports as a middle-button drag) suits
+moving, and resizing suits a swipe. Both are in the panel: **Middle click** →
+*Hold & drag to move* or *to resize*, and *Resize window* on any swipe.
 
 ## Two-finger click is deliberately not bound
 
@@ -161,10 +185,9 @@ panel maps squeeze and spread together — exactly as it does for the two swipe
 axes.
 
 **Some trackpads do not report pinch above two fingers.** Measured with
-`omagesture-diagnose` on a MacBook's internal `bcm5974`: squeezing three or
-four fingers arrives as a HORIZONTAL swipe, never as PINCH. That is why resize
-ships on a four-finger swipe rather than the more obvious four-finger pinch —
-the pinch mapping was correct and simply never fired. Your hardware may well
+`omarchy-gestures-diagnose` on a MacBook's internal `bcm5974`: squeezing three or
+four fingers arrives as a HORIZONTAL swipe, never as PINCH, so a pinch mapping
+there is correct and simply never fires. Your hardware may well
 report it; run the diagnostic before blaming an action that appears to do
 nothing.
 
@@ -173,16 +196,18 @@ exclusive.** libinput gives the contact to one or the other. Asking for both
 drops the drag, and both the panel and the generated file say so rather than
 leaving you with a setting that silently did nothing.
 
-**`omarchy-control-panel` also writes gestures.** Its "3-finger swipe" toggle
-generates `~/.config/hypr/gestures-generated.lua`, a different file from ours.
-If you have that plugin enabled, turn its gesture toggle off, or both will
-claim the three-finger axis and the second one to load will error.
+**A hand-written gesture wins.** A `hl.gesture` of your own in `input.lua`,
+above Omarchy Gestures's block, is registered first, and Omarchy Gestures's gesture on the
+same fingers and direction then errors as "overshadowed". The same goes for any
+other tool that registers gestures. Check `hyprctl configerrors` after changing
+the mapping.
 
 ## Uninstall
 
 ```bash
-omarchy plugin disable io.github.heroesofcode.omagesture
-~/.config/omarchy/plugins/io.github.heroesofcode.omagesture/omagesture-require --remove
-rm ~/.config/hypr/omagesture.lua
-hyprctl reload
+~/.config/omarchy/plugins/io.github.whiskeytangofussell.omarchy-gestures/omarchy-gestures-apply --remove
+omarchy plugin remove io.github.whiskeytangofussell.omarchy-gestures
 ```
+
+`--remove` takes the block out of `input.lua`, puts the flag in `hyprland.lua`
+back as it was, and reloads Hyprland, so Omarchy's default gestures return.

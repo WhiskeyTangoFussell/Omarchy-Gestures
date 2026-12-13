@@ -1,34 +1,36 @@
 import QtQuick
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
-// Omagesture — bar button plus a gesture-mapping popup.
+// Omarchy Gestures — bar button plus a gesture-mapping popup.
 //
 // The panel never writes Lua. It persists the mapping into its inline
-// shell.json entry and shells out to omagesture-apply, which owns the
-// generated Hyprland config, so there is one place a gesture's Lua can be
-// wrong instead of two.
+// shell.json entry and shells out to omarchy-gestures-apply, which writes it where
+// Omarchy expects your gestures: a marked block in ~/.config/hypr/input.lua,
+// with omarchy_default_gestures = false in hyprland.lua while it is on.
 Panel {
   id: root
-  moduleName: "io.github.heroesofcode.omagesture"
-  ipcTarget: "io.github.heroesofcode.omagesture"
+  moduleName: "io.github.whiskeytangofussell.omarchy-gestures"
+  ipcTarget: "io.github.whiskeytangofussell.omarchy-gestures"
 
-  readonly property string scriptPath: Qt.resolvedUrl("omagesture-apply").toString().replace("file://", "")
+  readonly property string scriptPath: Qt.resolvedUrl("omarchy-gestures-apply").toString().replace("file://", "")
 
   readonly property bool gesturesOn: get("enabled") === true
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.45)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   // A multi-finger drag and a swipe of the same finger count cannot coexist:
-  // libinput gives the contact to the drag. omagesture-apply drops the drag
+  // libinput gives the contact to the drag. omarchy-gestures-apply drops the drag
   // and says so in the generated file; surface it here too, so the setting
   // does not look like it silently did nothing.
   readonly property bool dragShadowed: {
     var mode = get("drag")
-    if (mode === "off" || !gesturesOn) return false
+    if (mode === "off") return false
+    if (!gesturesOn) return true  // Omarchy's defaults hold three and four fingers
     var keys = Model.slotKeys(mode === "threefinger" ? 3 : 4)
     for (var i = 0; i < keys.length; i++) {
       if (get(keys[i]) !== "none") return true
@@ -58,9 +60,24 @@ Panel {
     var v = get("middleButton")
     var what = v === "resize" ? "Three-finger click and drag resizes the window."
              : v === "move"   ? "Three-finger click and drag moves the window."
-             : "Three-finger click is bound."
-    return what + " Applications no longer receive middle click, so there is no"
-      + " paste-on-middle-click and no open-link-in-new-tab."
+             : v === "ignore" ? "Three-finger click does nothing."
+             : "Three-finger click takes a screenshot."
+    return what + " Applications no longer get a middle click from the touchpad"
+      + " (a mouse's middle button is unaffected)."
+  }
+
+  // The tab-swipe distance only matters while a swipe switches tabs.
+  readonly property bool tabSwipeMapped: {
+    if (!gesturesOn) return false
+    var fingerCounts = [3, 4]
+    for (var f = 0; f < fingerCounts.length; f++) {
+      var keys = Model.slotKeys(fingerCounts[f])
+      for (var i = 0; i < 4; i++) {
+        var v = get(keys[i])
+        if (v === "tab_prev" || v === "tab_next") return true
+      }
+    }
+    return false
   }
 
   property bool dropdownOwnsKeys: false
@@ -106,21 +123,41 @@ Panel {
     applyProc.running = true
   }
 
+  // The Apply button: write the config from the saved settings and always
+  // reload Hyprland, so it also refreshes after an outside edit. Its state is
+  // "", "applying", "applied" or "error".
+  property string applyState: ""
+
+  function applyNow() {
+    if (manualApplyProc.running) return
+    applyDebounce.stop()
+    root.applyState = "applying"
+    manualApplyProc.command = Model.commandFor(root.scriptPath, root.get, ["--reload"])
+    manualApplyProc.running = true
+  }
+
+  Process {
+    id: manualApplyProc
+    onExited: function(exitCode) {
+      root.applyState = exitCode === 0 ? "applied" : "error"
+      if (exitCode === 0) applyStateReset.restart()
+    }
+  }
+
+  Timer {
+    id: applyStateReset
+    interval: 2000
+    onTriggered: if (root.applyState === "applied") root.applyState = ""
+  }
+
   Timer {
     id: applyDebounce
     interval: 350
     onTriggered: root.apply()
   }
 
-  Process {
-    id: applyProc
-    onExited: reloadProc.running = true
-  }
-
-  Process {
-    id: reloadProc
-    command: ["hyprctl", "reload"]
-  }
+  // omarchy-gestures-apply reloads Hyprland itself, and only when a file changed.
+  Process { id: applyProc }
 
   // Regenerate whenever the persisted settings change, including the moment
   // the shell first hands them over: a freshly enabled widget starts with an
@@ -185,7 +222,7 @@ Panel {
           // ---------- Hero ----------
           Item {
             width: parent.width
-            implicitHeight: Math.max(heroIcon.implicitHeight, heroLabels.implicitHeight, heroSwitch.implicitHeight)
+            implicitHeight: Math.max(heroIcon.implicitHeight, heroLabels.implicitHeight, applyButton.implicitHeight)
 
             Text {
               id: heroIcon
@@ -203,19 +240,37 @@ Panel {
               id: heroLabels
               anchors.left: heroIcon.right
               anchors.leftMargin: Style.space(14)
-              anchors.right: heroSwitch.left
+              anchors.right: applyButton.left
               anchors.rightMargin: Style.space(10)
               anchors.verticalCenter: parent.verticalCenter
               spacing: Style.space(2)
 
-              Text {
-                text: "Omagesture"
-                color: root.foreground
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.title
-                font.bold: true
-                elide: Text.ElideRight
+              // The name, with the version faded beside it.
+              Row {
                 width: parent.width
+                spacing: Style.space(8)
+
+                Text {
+                  id: heroName
+                  textFormat: Text.PlainText
+                  text: "Omarchy Gestures"
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.title
+                  font.bold: true
+                  elide: Text.ElideRight
+                  width: Math.min(implicitWidth, parent.width - heroVersion.implicitWidth - parent.spacing)
+                }
+
+                Text {
+                  id: heroVersion
+                  anchors.baseline: heroName.baseline
+                  textFormat: Text.PlainText
+                  text: "v" + Model.VERSION
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                }
               }
 
               Text {
@@ -230,17 +285,53 @@ Panel {
               }
             }
 
-            ToggleSwitch {
-              id: heroSwitch
+            Button {
+              id: applyButton
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              checked: root.gesturesOn
+              text: root.applyState === "applying" ? "Applying…"
+                  : root.applyState === "applied" ? "Applied"
+                  : "Apply"
+              tooltipText: "Write these settings and reload Hyprland"
+              bordered: true
+              enabled: root.applyState !== "applying"
               foreground: root.foreground
-              onToggled: root.save({ enabled: !root.gesturesOn })
+              fontFamily: root.fontFamily
+              onClicked: root.applyNow()
             }
           }
 
           PanelSeparator { foreground: root.foreground }
+
+          Text {
+            visible: root.applyState === "error"
+            width: parent.width
+            text: "Hyprland reported a config error after applying. Run hyprctl configerrors in a terminal to see it."
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
+
+          Toggle {
+            width: parent.width
+            label: "Use Omarchy Gestures"
+            description: "Off hands gestures back to Omarchy's defaults. Right-clicking the bar icon does the same."
+            checked: root.gesturesOn
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+            onClicked: root.save({ enabled: !root.gesturesOn })
+          }
+
+          Text {
+            visible: !root.gesturesOn
+            width: parent.width
+            text: "Omarchy's default gestures are in use. Turn on Use Omarchy Gestures to use the map below instead."
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            wrapMode: Text.WordWrap
+          }
 
           // ---------- Swipes, one column per finger count ----------
           Row {
@@ -281,6 +372,7 @@ Panel {
             SettingDropdown {
               width: (parent.width - Style.space(18)) / 2
               label: "Pinch"
+              actionOptions: Model.PINCH_ACTIONS
               boundValue: root.axisValue(2, "pinch")
               onPicked: function(v) { root.saveAxis(2, "pinch", v) }
             }
@@ -320,7 +412,7 @@ Panel {
 
             Toggle {
               width: parent.width
-              label: "Keep swiping without lifting"
+              label: "Keep Swiping Without Lifting"
               description: "Cross several workspaces in one motion instead of one per swipe."
               checked: root.get("swipeForever") === true
               foreground: root.foreground
@@ -334,6 +426,41 @@ Panel {
             visible: root.workspaceSwipeMapped
           }
 
+          // ---------- Tab swipe ----------
+          Column {
+            width: parent.width
+            spacing: Style.space(10)
+            visible: root.tabSwipeMapped
+
+            PanelSectionHeader {
+              text: "TAB SWIPE"
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+            }
+
+            SettingDropdown {
+              width: (parent.width - Style.space(18)) / 2
+              label: "Distance Per Tab"
+              actionOptions: Model.TAB_DISTANCES
+              boundValue: root.get("tabDistance")
+              onPicked: function(v) { root.save({ tabDistance: v }) }
+            }
+
+            Text {
+              width: parent.width
+              text: "Sends Ctrl+PageUp / Ctrl+PageDown to the focused window. Keep swiping to cross several tabs; with previous and next on opposite directions, reversing walks back."
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
+            }
+          }
+
+          PanelSeparator {
+            foreground: root.foreground
+            visible: root.tabSwipeMapped
+          }
+
           // ---------- Touchpad behaviour ----------
           Column {
             width: parent.width
@@ -345,45 +472,35 @@ Panel {
               fontFamily: root.fontFamily
             }
 
-            Toggle {
-              width: parent.width
-              label: "Natural scrolling"
-              description: "Content follows your fingers, as on macOS."
-              checked: root.get("naturalScroll") === true
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              onClicked: root.save({ naturalScroll: root.get("naturalScroll") !== true })
-            }
-
             Row {
               width: parent.width
               spacing: Style.space(18)
 
               SettingDropdown {
                 width: (parent.width - parent.spacing) / 2
-                label: "Click method"
-                actionOptions: Model.CLICK_METHODS
-                boundValue: root.get("clickMethod")
-                onPicked: function(v) { root.save({ clickMethod: v }) }
-              }
-
-              SettingDropdown {
-                width: (parent.width - parent.spacing) / 2
-                label: "Middle click"
+                label: "Middle Click"
                 actionOptions: Model.MIDDLE_BUTTONS
                 boundValue: root.get("middleButton")
                 onPicked: function(v) { root.save({ middleButton: v }) }
               }
+
+              SettingDropdown {
+                width: (parent.width - parent.spacing) / 2
+                label: "Multi-Finger Drag"
+                actionOptions: Model.DRAG_MODES
+                boundValue: root.get("drag")
+                onPicked: function(v) { root.save({ drag: v }) }
+              }
             }
 
-            SettingDropdown {
-              width: (parent.width - Style.space(18)) / 2
-              label: "Multi-finger drag"
-              actionOptions: Model.DRAG_MODES
-              boundValue: root.get("drag")
-              onPicked: function(v) { root.save({ drag: v }) }
+            Text {
+              width: parent.width
+              text: "Natural scrolling and the click method are in OmaControl or ~/.config/hypr/input.lua."
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
             }
-
             Text {
               visible: root.get("middleButton") !== "none"
               width: parent.width
@@ -397,7 +514,9 @@ Panel {
             Text {
               visible: root.dragShadowed
               width: parent.width
-              text: "Drag stays off while swipes of the same finger count are mapped — libinput can only give those fingers to one of the two."
+              text: root.gesturesOn
+                ? "Drag stays off while swipes of the same finger count are mapped — libinput can only give those fingers to one of the two."
+                : "Drag stays off while Omarchy's default gestures hold three and four fingers."
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
@@ -409,7 +528,7 @@ Panel {
     }
   }
 
-  // One finger count: both axes plus both pinches.
+  // One finger count: four swipe directions plus pinch.
   component FingerColumn: Column {
     id: fingerColumn
 
@@ -424,23 +543,34 @@ Panel {
       fontFamily: root.fontFamily
     }
 
-    SettingDropdown {
-      width: fingerColumn.width
-      label: "Swipe ← →"
-      boundValue: root.axisValue(fingerColumn.fingers, "horizontal")
-      onPicked: function(v) { root.saveAxis(fingerColumn.fingers, "horizontal", v) }
-    }
+    // One dropdown per direction: Omarchy's own map puts different actions on
+    // up and down. Matching halves of a follow-your-fingers action are joined
+    // into one continuous gesture by omarchy-gestures-apply.
+    Repeater {
+      model: [
+        { label: "Swipe ←", slot: 0 },
+        { label: "Swipe →", slot: 1 },
+        { label: "Swipe ↑", slot: 2 },
+        { label: "Swipe ↓", slot: 3 }
+      ]
 
-    SettingDropdown {
-      width: fingerColumn.width
-      label: "Swipe ↑ ↓"
-      boundValue: root.axisValue(fingerColumn.fingers, "vertical")
-      onPicked: function(v) { root.saveAxis(fingerColumn.fingers, "vertical", v) }
+      delegate: SettingDropdown {
+        required property var modelData
+        width: fingerColumn.width
+        label: modelData.label
+        boundValue: root.get(Model.slotKeys(fingerColumn.fingers)[modelData.slot])
+        onPicked: function(v) {
+          var patch = {}
+          patch[Model.slotKeys(fingerColumn.fingers)[modelData.slot]] = v
+          root.save(patch)
+        }
+      }
     }
 
     SettingDropdown {
       width: fingerColumn.width
       label: "Pinch"
+      actionOptions: Model.PINCH_ACTIONS
       boundValue: root.axisValue(fingerColumn.fingers, "pinch")
       onPicked: function(v) { root.saveAxis(fingerColumn.fingers, "pinch", v) }
     }
