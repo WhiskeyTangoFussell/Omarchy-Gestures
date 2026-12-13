@@ -154,7 +154,7 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: "󰝃"
-    tooltipText: Model.summary(root.get)
+    tooltipText: "Omarchy Gestures\nLeft Click to Open, Right Click to Reload"
     // Left click opens the panel. Right click writes the settings again and
     // reloads Hyprland, with a notification saying how it went.
     onPressed: function(b) {
