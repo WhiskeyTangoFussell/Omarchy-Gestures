@@ -263,7 +263,7 @@ Panel {
 
               Text {
                 textFormat: Text.PlainText
-                text: "Modifies Three and Four Finger Touchpad Gestures with Modifier Support"
+                text: "Touchpad Gestures with Modifier Support"
                 color: root.dim
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.caption
