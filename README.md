@@ -153,9 +153,9 @@ settings passed on the command line are for trying things out.
 
 **Slide Workspaces (Live)** is Hyprland's native `workspace` gesture. It
 picks the target with the `m` selector by default, which walks only the
-workspaces that exist and wraps at the end. **Reach: All**
-sets `gestures:workspace_swipe_use_r` so it targets by number instead (**Open
-Only** keeps the default), and **Keep Going Without Lifting** sets
+workspaces that exist and wraps at the end. **Reach: Every Workspace**
+sets `gestures:workspace_swipe_use_r` so it targets by number instead (**Only Open
+Ones** keeps the default), and **Keep Going Without Lifting** sets
 `workspace_swipe_forever`. Omarchy turns Hyprland's `workspaces` animation
 off, and the live slide needs it to drag the workspace under your fingers, so
 while a swipe uses Slide Workspaces the block turns it back on as a slide.

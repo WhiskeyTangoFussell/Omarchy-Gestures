@@ -111,8 +111,8 @@ function migrated(settings) {
 // the workspaces that already exist and wraps at the end; "numbered" targets
 // by workspace number instead.
 var SWIPE_RANGES = [
-  { value: "numbered", label: "All" },
-  { value: "existing", label: "Open Only" }
+  { value: "numbered", label: "Every Workspace" },
+  { value: "existing", label: "Only Open Ones" }
 ]
 
 // Mirrors manifest.json's barWidget.defaults and the DEFAULTS block in

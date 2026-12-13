@@ -409,7 +409,7 @@ Panel {
                     id: reachChoice
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Style.space(130)
+                    width: Style.space(180)
                     showLabel: false
                     actionOptions: Model.SWIPE_RANGES
                     boundValue: root.get("swipeRange")
