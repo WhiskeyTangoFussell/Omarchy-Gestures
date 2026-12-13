@@ -108,9 +108,14 @@ two tools writing one setting fight. The panel has these touchpad settings:
 
 ## Using it
 
-Click the 󰝃 icon in the bar to open the panel. **Use Omarchy Gestures**
-switches between your map and Omarchy's defaults, and **Apply** writes the
-config and reloads Hyprland.
+Click the 󰝃 icon in the bar to open the panel. **Apply** writes the config and
+reloads Hyprland. The panel has three tabs:
+
+- **Gestures**: **Use Omarchy Gestures**, which switches between your map and
+  Omarchy's defaults, the three- and four-finger swipes, and the slide
+  settings when a swipe is set to Slide Workspaces.
+- **Tab Swipe**: the distance per tab for Previous Tab and Next Tab swipes.
+- **Touchpad**: Natural Scrolling and Natural Swiping.
 
 Each swipe direction has its own setting, since Omarchy's own map puts different
 actions on up and down. When both directions of an axis get the same

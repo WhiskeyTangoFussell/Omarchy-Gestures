@@ -55,6 +55,10 @@ Panel {
     return false
   }
 
+  // Which panel tab is showing: "gestures", "tabs" or "touchpad". Kept while
+  // the shell runs, so the panel reopens where you left it.
+  property string currentTab: "gestures"
+
   property bool dropdownOwnsKeys: false
 
   // Effective value for a settings key: whatever the shell persisted, else the
@@ -274,93 +278,114 @@ Panel {
             wrapMode: Text.WordWrap
           }
 
-          Toggle {
-            width: parent.width
-            label: "Use Omarchy Gestures"
-            description: "Off hands gestures back to Omarchy's defaults."
-            checked: root.gesturesOn
+          // ---------- Tabs ----------
+          ButtonGroup {
+            id: tabBar
+            options: [
+              { value: "gestures", label: "Gestures" },
+              { value: "tabs",     label: "Tab Swipe" },
+              { value: "touchpad", label: "Touchpad" }
+            ]
+            value: root.currentTab
             foreground: root.foreground
             fontFamily: root.fontFamily
-            onClicked: root.save({ enabled: !root.gesturesOn })
+            focusable: false
+            onChanged: function(v) { root.currentTab = v }
           }
 
-          Text {
-            visible: !root.gesturesOn
-            width: parent.width
-            text: "Omarchy's default gestures are in use. Turn on Use Omarchy Gestures to use the map below instead."
-            color: root.dim
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            wrapMode: Text.WordWrap
-          }
-
-          // ---------- Swipes, one column per finger count ----------
-          Row {
-            width: parent.width
-            spacing: Style.space(18)
-            opacity: root.gesturesOn ? 1.0 : 0.45
-
-            Behavior on opacity { NumberAnimation { duration: 160 } }
-
-            FingerColumn {
-              width: (parent.width - parent.spacing) / 2
-              fingers: 3
-              title: "THREE FINGERS"
-            }
-
-            FingerColumn {
-              width: (parent.width - parent.spacing) / 2
-              fingers: 4
-              title: "FOUR FINGERS"
-            }
-          }
-
-          // ---------- Workspace swipe ----------
+          // ---------- Gestures tab ----------
           Column {
             width: parent.width
-            spacing: Style.space(10)
-            visible: root.workspaceSwipeMapped
-
-            PanelSectionHeader {
-              text: "WORKSPACE SWIPE"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-            }
-
-            SettingDropdown {
-              width: (parent.width - Style.space(18)) / 2
-              label: "Reaches"
-              actionOptions: Model.SWIPE_RANGES
-              boundValue: root.get("swipeRange")
-              onPicked: function(v) { root.save({ swipeRange: v }) }
-            }
+            spacing: Style.space(14)
+            visible: root.currentTab === "gestures"
 
             Toggle {
               width: parent.width
-              label: "Keep Swiping Without Lifting"
-              description: "Cross several workspaces in one motion instead of one per swipe."
-              checked: root.get("swipeForever") === true
+              label: "Use Omarchy Gestures"
+              description: "Off hands gestures back to Omarchy's defaults."
+              checked: root.gesturesOn
               foreground: root.foreground
               fontFamily: root.fontFamily
-              onClicked: root.save({ swipeForever: root.get("swipeForever") !== true })
+              onClicked: root.save({ enabled: !root.gesturesOn })
+            }
+
+            Text {
+              visible: !root.gesturesOn
+              width: parent.width
+              text: "Omarchy's default gestures are in use. Turn on Use Omarchy Gestures to use the map below instead."
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
+            }
+
+            // ---------- Swipes, one column per finger count ----------
+            Row {
+              width: parent.width
+              spacing: Style.space(18)
+              opacity: root.gesturesOn ? 1.0 : 0.45
+
+              Behavior on opacity { NumberAnimation { duration: 160 } }
+
+              FingerColumn {
+                width: (parent.width - parent.spacing) / 2
+                fingers: 3
+                title: "THREE FINGERS"
+              }
+
+              FingerColumn {
+                width: (parent.width - parent.spacing) / 2
+                fingers: 4
+                title: "FOUR FINGERS"
+              }
+            }
+
+            // ---------- Workspace swipe ----------
+            Column {
+              width: parent.width
+              spacing: Style.space(10)
+              visible: root.workspaceSwipeMapped
+
+              PanelSectionHeader {
+                text: "WORKSPACE SWIPE"
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+              }
+
+              SettingDropdown {
+                width: (parent.width - Style.space(18)) / 2
+                label: "Reaches"
+                actionOptions: Model.SWIPE_RANGES
+                boundValue: root.get("swipeRange")
+                onPicked: function(v) { root.save({ swipeRange: v }) }
+              }
+
+              Toggle {
+                width: parent.width
+                label: "Keep Swiping Without Lifting"
+                description: "Cross several workspaces in one motion instead of one per swipe."
+                checked: root.get("swipeForever") === true
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+                onClicked: root.save({ swipeForever: root.get("swipeForever") !== true })
+              }
             }
           }
 
-          PanelSeparator {
-            foreground: root.foreground
-            visible: root.workspaceSwipeMapped
-          }
-
-          // ---------- Tab swipe ----------
+          // ---------- Tab Swipe tab ----------
           Column {
             width: parent.width
             spacing: Style.space(10)
-            visible: root.tabSwipeMapped
+            visible: root.currentTab === "tabs"
 
-            PanelSectionHeader {
-              text: "TAB SWIPE"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
+            Text {
+              visible: !root.tabSwipeMapped
+              width: parent.width
+              text: "No swipe is set to Previous Tab or Next Tab yet. Pick one on the Gestures tab and this distance applies to it."
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
             }
 
             SettingDropdown {
@@ -373,7 +398,7 @@ Panel {
 
             Text {
               width: parent.width
-              text: "Sends Ctrl+PageUp / Ctrl+PageDown to the focused window. Keep swiping to cross several tabs; with previous and next on opposite directions, reversing walks back."
+              text: "Previous Tab and Next Tab send Ctrl+PageUp / Ctrl+PageDown to the focused window. Keep swiping to cross several tabs; with previous and next on opposite directions, reversing walks back. New Tab and Close Tab send Ctrl+T and Ctrl+W, once per swipe."
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
@@ -381,21 +406,11 @@ Panel {
             }
           }
 
-          PanelSeparator {
-            foreground: root.foreground
-            visible: root.tabSwipeMapped
-          }
-
-          // ---------- Touchpad behaviour ----------
+          // ---------- Touchpad tab ----------
           Column {
             width: parent.width
             spacing: Style.space(10)
-
-            PanelSectionHeader {
-              text: "TOUCHPAD"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-            }
+            visible: root.currentTab === "touchpad"
 
             Toggle {
               width: parent.width
@@ -415,8 +430,6 @@ Panel {
               foreground: root.foreground
               fontFamily: root.fontFamily
               onClicked: root.save({ naturalSwipe: root.get("naturalSwipe") !== true })
-            }
-
           }
         }
       }
