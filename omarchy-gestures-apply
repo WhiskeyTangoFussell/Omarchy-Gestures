@@ -251,6 +251,8 @@ read -r -d '' DEFAULTS <<'JSON'
   "swipeRange": "numbered",
   "swipeForever": false,
   "tabDistance": "medium",
+  "naturalScroll": false,
+  "naturalSwipe": false,
 
   "g3Left": "workspace_step",
   "g3Right": "workspace_step",
@@ -294,6 +296,8 @@ drag="$(get drag)"
 middle_button="$(get middleButton)"
 swipe_range="$(get swipeRange)"
 swipe_forever="$(get swipeForever)"
+[[ $(get naturalScroll) == true ]] && natural_scroll=true || natural_scroll=false
+[[ $(get naturalSwipe) == true ]] && natural_swipe=true || natural_swipe=false
 tab_distance="$(get tabDistance)"
 
 DIRS=(Left Right Up Down)
@@ -366,6 +370,11 @@ if (( drag_value )); then
   fi
 fi
 
+# --- natural scrolling ------------------------------------------------------
+# Two-finger scrolling on the touchpad only; a mouse wheel is left alone.
+# OmaControl's file loads after input.lua, so a value set there wins.
+emit "hl.config({ input = { touchpad = { natural_scroll = $natural_scroll } } })"
+
 # --- middle button ----------------------------------------------------------
 # Under clickfinger the touchpad's middle button is a three-finger click. The
 # bind is limited to touchpads, as in Omarchy's input.lua example, so a real
@@ -397,7 +406,8 @@ if [[ $enabled == true ]]; then
   if uses workspace; then
     [[ $swipe_range == existing ]] && use_r=false || use_r=true
     [[ $swipe_forever == true ]] && forever=true || forever=false
-    emit "hl.config({ gestures = { workspace_swipe_use_r = $use_r, workspace_swipe_forever = $forever } })"
+    # workspace_swipe_invert on is Hyprland's content-follows-fingers slide.
+    emit "hl.config({ gestures = { workspace_swipe_use_r = $use_r, workspace_swipe_forever = $forever, workspace_swipe_invert = $natural_swipe } })"
   fi
 
   if uses resize_window; then
@@ -481,6 +491,11 @@ if [[ $enabled == true ]]; then
   action_lua() {
     local step="+1"
     case "$2" in left|up|pinchin) step="-1" ;; esac
+    # Natural swiping: the content follows your fingers, as natural scrolling
+    # does, so swiping left brings in the next workspace.
+    if [[ $natural_swipe == true ]]; then
+      [[ $step == "-1" ]] && step="+1" || step="-1"
+    fi
     case "$1" in
       workspace_step)    printf 'action = function() hl.dispatch(hl.dsp.focus({ workspace = "r%s" })) end' "$step" ;;
       move_to_workspace) printf 'action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r%s" })) end' "$step" ;;

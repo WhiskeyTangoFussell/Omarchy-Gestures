@@ -444,14 +444,6 @@ Panel {
             }
 
             Text {
-              width: parent.width
-              text: "Natural scrolling and the click method are in OmaControl or ~/.config/hypr/input.lua."
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
-            }
-            Text {
               visible: root.get("middleButton") !== "none"
               width: parent.width
               text: root.middleButtonNote
@@ -467,6 +459,35 @@ Panel {
               text: root.gesturesOn
                 ? "Drag stays off while swipes of the same finger count are mapped — libinput can only give those fingers to one of the two."
                 : "Drag stays off while Omarchy's default gestures hold three and four fingers."
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WordWrap
+            }
+
+            Toggle {
+              width: parent.width
+              label: "Natural Scrolling"
+              description: "Two-finger scrolling moves the content with your fingers."
+              checked: root.get("naturalScroll") === true
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onClicked: root.save({ naturalScroll: root.get("naturalScroll") !== true })
+            }
+
+            Toggle {
+              width: parent.width
+              label: "Natural Swiping"
+              description: "Swipes move the content with your fingers: swiping left goes to the next workspace. Previous Tab and other set directions stay as chosen."
+              checked: root.get("naturalSwipe") === true
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+              onClicked: root.save({ naturalSwipe: root.get("naturalSwipe") !== true })
+            }
+
+            Text {
+              width: parent.width
+              text: "The click method is in OmaControl or ~/.config/hypr/input.lua."
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption

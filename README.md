@@ -86,9 +86,8 @@ swipe → Distance per tab** sets how far each tab takes.
 
 ## Touchpad settings
 
-Natural scrolling and the click method are not here: OmaControl and
-`input.lua` already own those, and two tools writing one setting fight. The
-panel keeps the two touchpad settings that interact with gestures:
+The click method is not here: OmaControl and `input.lua` already own it, and
+two tools writing one setting fight. The panel has these touchpad settings:
 
 - **Middle click**: what the touchpad's three-finger click does: a normal
   middle click, nothing, hold and drag to move or resize the window, or a
@@ -98,6 +97,17 @@ panel keeps the two touchpad settings that interact with gestures:
   or to swipes, never both, so the drag is dropped (and the panel says so)
   while swipes of the same finger count are mapped, or while Omarchy's own
   gestures hold them.
+- **Natural Scrolling**: two-finger scrolling moves the content with your
+  fingers. Touchpad only; a mouse wheel is left alone. OmaControl's file loads
+  after `input.lua`, so if you set natural scrolling in OmaControl as well,
+  OmaControl's value wins.
+- **Natural Swiping**: the same idea for swipes. The content follows your
+  fingers, so swiping left goes to the next workspace and right to the
+  previous one. It applies to the actions whose direction comes from the
+  swipe: Switch Workspace, Window To Workspace and Slide Workspaces (Live).
+  Actions with a direction of their own, like Previous Tab, stay as chosen.
+  Natural scrolling does not change swipes, and Natural Swiping does not change
+  scrolling: libinput reports them separately.
 
 ## Using it
 

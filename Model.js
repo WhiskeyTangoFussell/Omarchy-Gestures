@@ -104,6 +104,8 @@ var DEFAULTS = {
   swipeRange: "numbered",
   swipeForever: false,
   tabDistance: "medium",
+  naturalScroll: false,
+  naturalSwipe: false,
 
   // These reproduce Omarchy 4.6.1's own gestures, so turning Omarchy Gestures on
   // changes nothing until you change something.
