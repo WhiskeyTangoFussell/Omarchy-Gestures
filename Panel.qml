@@ -359,26 +359,92 @@ Panel {
               onPicked: function(v) { root.save({ naturalSwipe: v === "natural" }) }
             }
 
-            // Shown only while some swipe uses Slide Workspaces (Live).
-            SettingRow {
+            // Slide Workspaces (Live): how far it reaches and whether it keeps
+            // going, in one box. Shown only while some swipe uses it.
+            BorderSurface {
               visible: root.workspaceSwipeMapped
               width: parent.width
-              label: "Slide Workspaces Reach"
-              description: "Where Slide Workspaces (Live) can go. All reaches every numbered workspace; Open Only stays on the ones already open."
-              options: Model.SWIPE_RANGES
-              value: root.get("swipeRange")
-              onPicked: function(v) { root.save({ swipeRange: v }) }
-            }
+              implicitHeight: slideContent.implicitHeight + Style.spacing.huge
+              radius: Style.cornerRadius
+              color: Style.controlFill(false, false, root.foreground, Commons.Color.accent)
+              borderSpec: Border.controlSpec("normal", root.foreground, Commons.Color.accent)
 
-            Toggle {
-              visible: root.workspaceSwipeMapped
-              width: parent.width
-              label: "Keep Sliding Without Lifting"
-              description: "Slide Workspaces (Live) crosses several workspaces in one motion instead of one per swipe."
-              checked: root.get("swipeForever") === true
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              onClicked: root.save({ swipeForever: root.get("swipeForever") !== true })
+              Column {
+                id: slideContent
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: parent.borderLeft + Style.spacing.rowPaddingX
+                anchors.rightMargin: parent.borderRight + Style.spacing.rowPaddingX
+                spacing: Style.space(8)
+
+                Text {
+                  textFormat: Text.PlainText
+                  text: "Slide Workspaces"
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.subtitle
+                  font.bold: true
+                }
+
+                Item {
+                  width: parent.width
+                  height: Math.max(reachLabel.implicitHeight, reachChoice.height)
+
+                  Text {
+                    id: reachLabel
+                    anchors.left: parent.left
+                    anchors.right: reachChoice.left
+                    anchors.rightMargin: Style.spacing.rowPaddingX
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: "Which workspaces it reaches"
+                    color: Qt.darker(root.foreground, 1.5)
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    wrapMode: Text.WordWrap
+                  }
+
+                  SettingDropdown {
+                    id: reachChoice
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Style.space(130)
+                    showLabel: false
+                    actionOptions: Model.SWIPE_RANGES
+                    boundValue: root.get("swipeRange")
+                    onPicked: function(v) { root.save({ swipeRange: v }) }
+                  }
+                }
+
+                Item {
+                  width: parent.width
+                  height: Math.max(keepLabel.implicitHeight, keepSwitch.implicitHeight)
+
+                  Text {
+                    id: keepLabel
+                    anchors.left: parent.left
+                    anchors.right: keepSwitch.left
+                    anchors.rightMargin: Style.spacing.rowPaddingX
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: "Keep going without lifting"
+                    color: Qt.darker(root.foreground, 1.5)
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    wrapMode: Text.WordWrap
+                  }
+
+                  ToggleSwitch {
+                    id: keepSwitch
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    checked: root.get("swipeForever") === true
+                    foreground: root.foreground
+                    onToggled: root.save({ swipeForever: root.get("swipeForever") !== true })
+                  }
+                }
+              }
             }
 
             // Shown only while some swipe uses Window To Workspace.

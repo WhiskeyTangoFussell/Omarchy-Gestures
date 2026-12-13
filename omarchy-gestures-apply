@@ -378,6 +378,12 @@ if [[ $enabled == true ]]; then
     [[ $swipe_forever == true ]] && forever=true || forever=false
     # workspace_swipe_invert on is Hyprland's content-follows-fingers slide.
     emit "hl.config({ gestures = { workspace_swipe_use_r = $use_r, workspace_swipe_forever = $forever, workspace_swipe_invert = $natural_swipe } })"
+    # The live slide drags the workspace along through Hyprland's workspaces
+    # animation, which Omarchy turns off, so the swipe had nothing to show.
+    # Turn it back on, as a slide, only while a swipe uses it. Keyboard
+    # workspace switches slide too while it is on. hypr/looknfeel.lua loads
+    # after input.lua, so an animation set there still wins.
+    emit 'hl.animation({ leaf = "workspaces", enabled = true, speed = 3.03, bezier = "easeOutQuint", style = "slide" })'
   fi
 
   if uses resize_window; then
