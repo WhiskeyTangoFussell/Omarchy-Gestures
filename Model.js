@@ -52,6 +52,21 @@ var VERSION = "2.0.1"
 // beside the version. Update it when retesting on a newer Omarchy.
 var OMARCHY_TARGET = "4.6.1"
 
+// The key held for a key-modified swipe.
+var MOD_KEYS = [
+  { value: "none",  label: "None" },
+  { value: "shift", label: "Shift" },
+  { value: "ctrl",  label: "Ctrl" },
+  { value: "alt",   label: "Alt" }
+]
+
+function modKeyLabel(value) {
+  for (var i = 0; i < MOD_KEYS.length; i++) {
+    if (MOD_KEYS[i].value === value) return MOD_KEYS[i].label
+  }
+  return "Key"
+}
+
 var DRAG_MODES = [
   { value: "off",         label: "Off" },
   { value: "threefinger", label: "Three Fingers" },
@@ -113,7 +128,17 @@ var DEFAULTS = {
   g4Up: "none",
   g4Down: "fullscreen",
   g4PinchIn: "none",
-  g4PinchOut: "none"
+  g4PinchOut: "none",
+
+  // Swipes with a key held, left and right only. Shift + four fingers moves
+  // the focused window to the previous / next workspace, beside the plain
+  // four-finger swipe that switches workspace.
+  g3ModKey: "none",
+  g3ModLeft: "none",
+  g3ModRight: "none",
+  g4ModKey: "shift",
+  g4ModLeft: "move_to_workspace",
+  g4ModRight: "move_to_workspace"
 }
 
 var GESTURE_KEYS = ["Left", "Right", "Up", "Down", "PinchIn", "PinchOut"]

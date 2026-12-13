@@ -31,10 +31,13 @@ Panel {
     var mode = get("drag")
     if (mode === "off") return false
     if (!gesturesOn) return true  // Omarchy's defaults hold three and four fingers
-    var keys = Model.slotKeys(mode === "threefinger" ? 3 : 4)
+    var fingers = mode === "threefinger" ? 3 : 4
+    var keys = Model.slotKeys(fingers)
     for (var i = 0; i < keys.length; i++) {
       if (get(keys[i]) !== "none") return true
     }
+    if (get("g" + fingers + "ModKey") !== "none"
+        && (get("g" + fingers + "ModLeft") !== "none" || get("g" + fingers + "ModRight") !== "none")) return true
     return false
   }
 
@@ -574,6 +577,41 @@ Panel {
       actionOptions: Model.PINCH_ACTIONS
       boundValue: root.axisValue(fingerColumn.fingers, "pinch")
       onPicked: function(v) { root.saveAxis(fingerColumn.fingers, "pinch", v) }
+    }
+
+    // Swipes with a key held: pick the key, then what left and right do
+    // while it is down. Hyprland keeps these apart from the plain swipes.
+    SettingDropdown {
+      width: fingerColumn.width
+      label: "Key"
+      actionOptions: Model.MOD_KEYS
+      boundValue: root.get("g" + fingerColumn.fingers + "ModKey")
+      onPicked: function(v) {
+        var patch = {}
+        patch["g" + fingerColumn.fingers + "ModKey"] = v
+        root.save(patch)
+      }
+    }
+
+    Repeater {
+      model: [
+        { arrow: "←", key: "ModLeft" },
+        { arrow: "→", key: "ModRight" }
+      ]
+
+      delegate: SettingDropdown {
+        required property var modelData
+        readonly property string modKey: root.get("g" + fingerColumn.fingers + "ModKey")
+        visible: modKey !== "none"
+        width: fingerColumn.width
+        label: Model.modKeyLabel(modKey) + " + Swipe " + modelData.arrow
+        boundValue: root.get("g" + fingerColumn.fingers + modelData.key)
+        onPicked: function(v) {
+          var patch = {}
+          patch["g" + fingerColumn.fingers + modelData.key] = v
+          root.save(patch)
+        }
+      }
     }
   }
 

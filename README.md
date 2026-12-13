@@ -60,6 +60,17 @@ window (live), close window, or zoom screen. *Switch workspace* and *Window to
 workspace* go to the previous workspace on ← and ↑, and the next on → and ↓.
 *(live)* actions animate under your fingers.
 
+## Swipes with a key held
+
+Three and four fingers each have a **Key** setting (None, Shift, Ctrl or Alt)
+and then a left and a right swipe that only fire while that key is held, with
+the same actions as plain swipes. Hyprland keeps them apart from the plain
+swipes on the same fingers, so both work at once.
+
+By default **Shift + four-finger swipe ← →** moves the focused window to the
+previous or next workspace, beside the plain four-finger swipe that switches
+workspace.
+
 ## Swiping between tabs
 
 *Previous tab* and *Next tab* send Ctrl+PageUp and Ctrl+PageDown to the focused

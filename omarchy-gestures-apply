@@ -267,7 +267,14 @@ read -r -d '' DEFAULTS <<'JSON'
   "g4Up": "none",
   "g4Down": "fullscreen",
   "g4PinchIn": "none",
-  "g4PinchOut": "none"
+  "g4PinchOut": "none",
+
+  "g3ModKey": "none",
+  "g3ModLeft": "none",
+  "g3ModRight": "none",
+  "g4ModKey": "shift",
+  "g4ModLeft": "move_to_workspace",
+  "g4ModRight": "move_to_workspace"
 }
 JSON
 
@@ -302,7 +309,27 @@ for fi in 2 3 4; do
   for d in "${DIRS[@]}"; do
     ACTION[$fi,$d]="$(get "g${fi}${d}")"
   done
+  ACTION[$fi,ModLeft]=none
+  ACTION[$fi,ModRight]=none
 done
+
+# Swipes with a key held: three and four fingers, left and right, with Shift,
+# Ctrl or Alt. Hyprland keeps them apart from the plain swipes on the same
+# fingers, so both can be mapped at once.
+declare -A MODKEY
+for fi in 3 4; do
+  case "$(get "g${fi}ModKey")" in
+    shift) MODKEY[$fi]=SHIFT ;;
+    ctrl)  MODKEY[$fi]=CTRL ;;
+    alt)   MODKEY[$fi]=ALT ;;
+    *)     MODKEY[$fi]="" ;;
+  esac
+  if [[ -n ${MODKEY[$fi]} ]]; then
+    ACTION[$fi,ModLeft]="$(get "g${fi}ModLeft")"
+    ACTION[$fi,ModRight]="$(get "g${fi}ModRight")"
+  fi
+done
+SLOTS=("${DIRS[@]}" ModLeft ModRight)
 
 # ---------------------------------------------------------------------------
 # Generate the block
@@ -312,7 +339,7 @@ emit() { OUT+=("$1"); }
 
 mapped() { # fingers -> 0 when any of its slots does something
   local fi="$1" d
-  for d in "${DIRS[@]}"; do
+  for d in "${SLOTS[@]}"; do
     [[ ${ACTION[$fi,$d]} != none ]] && return 0
   done
   return 1
@@ -321,7 +348,7 @@ mapped() { # fingers -> 0 when any of its slots does something
 uses() { # token -> 0 when some slot is mapped to it
   local fi d
   for fi in 2 3 4; do
-    for d in "${DIRS[@]}"; do
+    for d in "${SLOTS[@]}"; do
       [[ ${ACTION[$fi,$d]} == "$1" ]] && return 0
     done
   done
@@ -494,10 +521,27 @@ if [[ $enabled == true ]]; then
     esac
   }
 
-  gesture() { # fingers direction token
-    local body; body="$(action_lua "$3" "$2")"
+  gesture() { # fingers direction token [mods]
+    local body mods=""; body="$(action_lua "$3" "$2")"
     [[ -n $body ]] || return 0
-    emit "hl.gesture({ fingers = $1, direction = \"$2\", $body })"
+    [[ -n ${4:-} ]] && mods="mods = \"$4\", "
+    emit "hl.gesture({ fingers = $1, direction = \"$2\", $mods$body })"
+  }
+
+  axis_gestures() { # fingers combined lo-direction hi-direction lo-token hi-token [mods]
+    local fi="$1" combined="$2" lo="$3" hi="$4" a="$5" b="$6" mods="${7:-}"
+    if [[ $a == "$b" && $a =~ ^(workspace|move_window|resize_window|zoom)$ ]]; then
+      gesture "$fi" "$combined" "$a" "$mods"
+    elif [[ $combined != pinch && $a == tab_prev && $b == tab_next ]]; then
+      # Previous one way, next the other: one gesture for the whole axis,
+      # so a swipe that reverses walks back through the tabs it crossed.
+      gesture "$fi" "$combined" tabs_signed "$mods"
+    elif [[ $combined != pinch && $a == tab_next && $b == tab_prev ]]; then
+      gesture "$fi" "$combined" tabs_flipped "$mods"
+    else
+      gesture "$fi" "$lo" "$a" "$mods"
+      gesture "$fi" "$hi" "$b" "$mods"
+    fi
   }
 
   # Continuous actions follow your fingers only in the combined form
@@ -507,20 +551,13 @@ if [[ $enabled == true ]]; then
   for fi in 2 3 4; do
     for axis in "horizontal:Left:Right" "vertical:Up:Down" "pinch:PinchIn:PinchOut"; do
       IFS=: read -r combined lo hi <<<"$axis"
-      a="${ACTION[$fi,$lo]}"; b="${ACTION[$fi,$hi]}"
-      if [[ $a == "$b" && $a =~ ^(workspace|move_window|resize_window|zoom)$ ]]; then
-        gesture "$fi" "$combined" "$a"
-      elif [[ $combined != pinch && $a == tab_prev && $b == tab_next ]]; then
-        # Previous one way, next the other: one gesture for the whole axis,
-        # so a swipe that reverses walks back through the tabs it crossed.
-        gesture "$fi" "$combined" tabs_signed
-      elif [[ $combined != pinch && $a == tab_next && $b == tab_prev ]]; then
-        gesture "$fi" "$combined" tabs_flipped
-      else
-        gesture "$fi" "${lo,,}" "$a"
-        gesture "$fi" "${hi,,}" "$b"
-      fi
+      axis_gestures "$fi" "$combined" "${lo,,}" "${hi,,}" "${ACTION[$fi,$lo]}" "${ACTION[$fi,$hi]}"
     done
+  done
+
+  for fi in 3 4; do
+    [[ -n ${MODKEY[$fi]} ]] || continue
+    axis_gestures "$fi" horizontal left right "${ACTION[$fi,ModLeft]}" "${ACTION[$fi,ModRight]}" "${MODKEY[$fi]}"
   done
 fi
 

@@ -48,7 +48,13 @@
       "g4Down": "fullscreen",
       "g4PinchIn": "none",
       "g4PinchOut": "none",
-      "tabDistance": "medium"
+      "tabDistance": "medium",
+      "g3ModKey": "none",
+      "g3ModLeft": "none",
+      "g3ModRight": "none",
+      "g4ModKey": "shift",
+      "g4ModLeft": "move_to_workspace",
+      "g4ModRight": "move_to_workspace"
     },
     "schema": [
       {
@@ -439,6 +445,132 @@
           "zoom"
         ],
         "defaultValue": "none"
+      },
+      {
+        "key": "g3ModKey",
+        "type": "enum",
+        "label": "Three Fingers · Key For Key Swipes",
+        "options": [
+          "none",
+          "shift",
+          "ctrl",
+          "alt"
+        ],
+        "defaultValue": "none",
+        "description": "The key held for the key-modified left and right swipes. None turns them off."
+      },
+      {
+        "key": "g3ModLeft",
+        "type": "enum",
+        "label": "Three Fingers · Key + Left",
+        "options": [
+          "none",
+          "workspace_step",
+          "move_to_workspace",
+          "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
+          "special",
+          "menu",
+          "fullscreen",
+          "maximize",
+          "float",
+          "move_window",
+          "resize_window",
+          "close_window",
+          "zoom"
+        ],
+        "defaultValue": "none",
+        "description": "What a swipe does while the key is held."
+      },
+      {
+        "key": "g3ModRight",
+        "type": "enum",
+        "label": "Three Fingers · Key + Right",
+        "options": [
+          "none",
+          "workspace_step",
+          "move_to_workspace",
+          "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
+          "special",
+          "menu",
+          "fullscreen",
+          "maximize",
+          "float",
+          "move_window",
+          "resize_window",
+          "close_window",
+          "zoom"
+        ],
+        "defaultValue": "none",
+        "description": "What a swipe does while the key is held."
+      },
+      {
+        "key": "g4ModKey",
+        "type": "enum",
+        "label": "Four Fingers · Key For Key Swipes",
+        "options": [
+          "none",
+          "shift",
+          "ctrl",
+          "alt"
+        ],
+        "defaultValue": "shift",
+        "description": "The key held for the key-modified left and right swipes. None turns them off."
+      },
+      {
+        "key": "g4ModLeft",
+        "type": "enum",
+        "label": "Four Fingers · Key + Left",
+        "options": [
+          "none",
+          "workspace_step",
+          "move_to_workspace",
+          "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
+          "special",
+          "menu",
+          "fullscreen",
+          "maximize",
+          "float",
+          "move_window",
+          "resize_window",
+          "close_window",
+          "zoom"
+        ],
+        "defaultValue": "move_to_workspace",
+        "description": "What a swipe does while the key is held."
+      },
+      {
+        "key": "g4ModRight",
+        "type": "enum",
+        "label": "Four Fingers · Key + Right",
+        "options": [
+          "none",
+          "workspace_step",
+          "move_to_workspace",
+          "workspace",
+          "tab_prev",
+          "tab_next",
+          "console",
+          "special",
+          "menu",
+          "fullscreen",
+          "maximize",
+          "float",
+          "move_window",
+          "resize_window",
+          "close_window",
+          "zoom"
+        ],
+        "defaultValue": "move_to_workspace",
+        "description": "What a swipe does while the key is held."
       }
     ]
   }
