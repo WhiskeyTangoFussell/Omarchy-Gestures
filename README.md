@@ -96,17 +96,18 @@ it crossed. **Tab swipe → Distance per tab** sets how far each tab takes.
 The click method is not here: OmaControl and `input.lua` already own it, and
 two tools writing one setting fight. The panel has these touchpad settings:
 
-- **Natural Scrolling**: two-finger scrolling moves the content with your
-  fingers. Touchpad only; a mouse wheel is left alone. OmaControl's file loads
-  after `input.lua`, so if you set natural scrolling in OmaControl as well,
+- **Scrolling Motion**: Natural moves the content with your fingers as you
+  scroll with two fingers; Inverted moves it the other way, like a mouse wheel.
+  Touchpad only; a mouse wheel is left alone. OmaControl's file loads after
+  `input.lua`, so if you set natural scrolling in OmaControl as well,
   OmaControl's value wins.
-- **Natural Swiping**: the same idea for swipes. The content follows your
-  fingers, so swiping left goes to the next workspace and right to the
-  previous one. It applies to the actions whose direction comes from the
-  swipe: Switch Workspace, Window To Workspace and Slide Workspaces (Live).
-  Actions with a direction of their own, like Previous Tab, stay as chosen.
-  Natural scrolling does not change swipes, and Natural Swiping does not change
-  scrolling: libinput reports them separately.
+- **Swiping Motion**: the same idea for swipes. Natural moves the content with
+  your fingers, so swiping left goes to the next workspace and right to the
+  previous one; Inverted goes the other way. It applies to Switch Workspace and
+  Slide Workspaces (Live). Window To Workspace has its own Natural/Inverted
+  setting, and actions with a direction of their own, like Previous Tab, stay
+  as chosen. Scrolling Motion does not change swipes, and Swiping Motion does
+  not change scrolling: libinput reports them separately.
 
 ## Using it
 
@@ -119,7 +120,8 @@ for left and right and one for up and down, each covering both directions
 at the right of a label to set each direction on its own, and **Merge** to
 put them back. Under each finger count's plain swipes come its Shift + swipe
 and Ctrl + swipe rows. **Settings**, at the bottom, starts open and closes with a
-click: Natural Scrolling and Natural Swiping, then **Window To Workspace**
+click: **Scrolling Motion** and **Swiping Motion** (Natural or Inverted), then
+**Window To Workspace**
 (Natural or Inverted: which way a swipe sends the window) and **Tab Swipe
 Distance**, each shown only while a swipe uses it.
 

@@ -36,11 +36,11 @@ var ACTIONS = [
   { value: "zoom",              label: "Zoom Screen" }
 ]
 
-// Which way Window To Workspace sends the window. Natural: the window goes
-// the way your fingers push it, so swiping left sends it to the next
-// workspace (as Natural Swiping does for switching). Inverted: swiping left
-// sends it to the previous workspace.
-var WINDOW_MOVE_DIRECTIONS = [
+// The two directions for Scrolling Motion, Swiping Motion and Window To
+// Workspace. Natural: the content (or window) goes the way your fingers push
+// it, so swiping left brings in the next workspace. Inverted: the other way.
+// Scrolling and swiping save as the booleans naturalScroll and naturalSwipe.
+var MOTIONS = [
   { value: "natural",  label: "Natural" },
   { value: "inverted", label: "Inverted" }
 ]

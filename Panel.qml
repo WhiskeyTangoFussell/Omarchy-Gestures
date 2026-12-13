@@ -372,24 +372,22 @@ Panel {
             spacing: Style.space(10)
             visible: root.settingsOpen
 
-            Toggle {
+            SettingRow {
               width: parent.width
-              label: "Natural Scrolling"
-              description: "Two-finger scrolling moves the content with your fingers."
-              checked: root.get("naturalScroll") === true
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              onClicked: root.save({ naturalScroll: root.get("naturalScroll") !== true })
+              label: "Scrolling Motion"
+              description: "Natural moves the content with your fingers, like a phone. Inverted moves it the opposite way, like a mouse wheel."
+              options: Model.MOTIONS
+              value: root.get("naturalScroll") === true ? "natural" : "inverted"
+              onPicked: function(v) { root.save({ naturalScroll: v === "natural" }) }
             }
 
-            Toggle {
+            SettingRow {
               width: parent.width
-              label: "Natural Swiping"
-              description: "Swipes move the content with your fingers: swiping left goes to the next workspace. Previous Tab and other set directions stay as chosen."
-              checked: root.get("naturalSwipe") === true
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-              onClicked: root.save({ naturalSwipe: root.get("naturalSwipe") !== true })
+              label: "Swiping Motion"
+              description: "Natural moves workspaces with your fingers: swiping left brings in the next one. Inverted goes to the previous one. Window To Workspace has its own setting."
+              options: Model.MOTIONS
+              value: root.get("naturalSwipe") === true ? "natural" : "inverted"
+              onPicked: function(v) { root.save({ naturalSwipe: v === "natural" }) }
             }
 
             // Shown only while some swipe uses Window To Workspace.
@@ -398,7 +396,7 @@ Panel {
               width: parent.width
               label: "Window To Workspace"
               description: "Natural sends the window the way you push it: swiping left moves it to the next workspace. Inverted moves it to the previous one."
-              options: Model.WINDOW_MOVE_DIRECTIONS
+              options: Model.MOTIONS
               value: root.get("windowMoveDirection")
               onPicked: function(v) { root.save({ windowMoveDirection: v }) }
             }

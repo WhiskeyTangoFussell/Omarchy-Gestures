@@ -125,16 +125,16 @@
       {
         "key": "naturalScroll",
         "type": "boolean",
-        "label": "Natural Scrolling",
+        "label": "Scrolling Motion: Natural",
         "defaultValue": false,
-        "description": "Two-finger scrolling on the touchpad moves the content with your fingers."
+        "description": "On: two-finger scrolling moves the content with your fingers (Natural). Off: the other way (Inverted)."
       },
       {
         "key": "naturalSwipe",
         "type": "boolean",
-        "label": "Natural Swiping",
+        "label": "Swiping Motion: Natural",
         "defaultValue": false,
-        "description": "Swipes move the content with your fingers: swiping left goes to the next workspace. Applies to Switch Workspace, Window To Workspace and Slide Workspaces; actions with a set direction, like Previous Tab, stay as chosen."
+        "description": "On: swiping left goes to the next workspace (Natural). Off: to the previous one (Inverted). Applies to Switch Workspace and Slide Workspaces; Window To Workspace has its own setting."
       },
       {
         "key": "g3Left",
