@@ -121,8 +121,8 @@ at the right of a label to set each direction on its own, and **Merge** to
 put them back. Under each finger count's plain swipes come its Shift + swipe
 and Ctrl + swipe rows. **Settings**, at the bottom, starts open and closes with a
 click: **Scrolling Motion** and **Swiping Motion** (Natural or Inverted), then
-**Slide Workspaces** (**Reach**, and **Keep Going Without Lifting**
-), **Window To Workspace**
+**Slide Workspaces** (**Reach** and **Keep Going Without Lifting**),
+**Window To Workspace**
 (Natural or Inverted: which way a swipe sends the window) and **Tab Swipe
 Distance**, each shown only while a swipe uses it.
 
