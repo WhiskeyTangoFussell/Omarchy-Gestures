@@ -178,9 +178,10 @@ Panel {
     bar: root.bar
     text: "󰠡"
     tooltipText: Model.summary(root.get)
+    // Left click opens the panel. Right click does nothing, so a stray click
+    // never switches gestures off.
     onPressed: function(b) {
-      if (b === Qt.RightButton) root.save({ enabled: !root.gesturesOn })
-      else root.toggle()
+      if (b !== Qt.RightButton) root.toggle()
     }
   }
 
@@ -316,7 +317,7 @@ Panel {
           Toggle {
             width: parent.width
             label: "Use Omarchy Gestures"
-            description: "Off hands gestures back to Omarchy's defaults. Right-clicking the bar icon does the same."
+            description: "Off hands gestures back to Omarchy's defaults."
             checked: root.gesturesOn
             foreground: root.foreground
             fontFamily: root.fontFamily

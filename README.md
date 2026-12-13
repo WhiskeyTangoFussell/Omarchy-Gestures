@@ -35,8 +35,7 @@ unsetting one that does not exist is a config error, even inside `pcall`, so
 switching Omarchy's defaults off as a whole is the only reliable way to replace
 them.
 
-Turn Omarchy Gestures off (the switch in the panel, or right-click the bar icon) and
-the flag goes back to a comment and the gestures leave the block: you are back
+Turn off **Use Omarchy Gestures** in the panel and the flag goes back to a comment and the gestures leave the block: you are back
 on Omarchy's defaults. Hyprland reloads only when a file actually changed.
 
 ## Defaults
@@ -94,8 +93,9 @@ panel keeps the two touchpad settings that interact with gestures:
 
 ## Using it
 
-Click the 󰠡 icon in the bar. Right-clicking the icon switches between your map
-and Omarchy's defaults without opening the panel.
+Click the 󰠡 icon in the bar to open the panel. **Use Omarchy Gestures**
+switches between your map and Omarchy's defaults, and **Apply** writes the
+config and reloads Hyprland.
 
 Each swipe direction has its own setting, since Omarchy's own map puts different
 actions on up and down. When both directions of an axis get the same
