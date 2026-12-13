@@ -116,8 +116,8 @@ map and Omarchy's defaults, are the three- and four-finger swipes, then two
 sections that open with a click:
 
 - **Modifiers**: the swipes with a key held, two keys for each finger count.
-- **Settings**: the distance per tab for Previous Tab and Next Tab swipes, and
-  Natural Scrolling and Natural Swiping.
+- **Settings**: Natural Scrolling and Natural Swiping, then the distance per tab,
+  which shows only while a swipe is set to Previous Tab or Next Tab.
 
 Each swipe direction has its own setting, since Omarchy's own map puts different
 actions on up and down. When both directions of an axis get the same

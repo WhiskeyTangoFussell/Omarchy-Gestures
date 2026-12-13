@@ -409,39 +409,6 @@ Panel {
             visible: root.settingsOpen
 
             PanelSectionHeader {
-              text: "TAB SWIPE"
-              foreground: root.foreground
-              fontFamily: root.fontFamily
-            }
-
-            Text {
-              visible: !root.tabSwipeMapped
-              width: parent.width
-              text: "No swipe is set to Previous Tab or Next Tab yet. Pick one above and this distance applies to it."
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
-            }
-
-            SettingDropdown {
-              width: (parent.width - Style.space(18)) / 2
-              label: "Distance Per Tab"
-              actionOptions: Model.TAB_DISTANCES
-              boundValue: root.get("tabDistance")
-              onPicked: function(v) { root.save({ tabDistance: v }) }
-            }
-
-            Text {
-              width: parent.width
-              text: "Previous Tab and Next Tab send Ctrl+PageUp / Ctrl+PageDown to the focused window. Keep swiping to cross several tabs; with previous and next on opposite directions, reversing walks back. New Tab and Close Tab send Ctrl+T and Ctrl+W, once per swipe."
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              wrapMode: Text.WordWrap
-            }
-
-            PanelSectionHeader {
               text: "TOUCHPAD"
               foreground: root.foreground
               fontFamily: root.fontFamily
@@ -465,6 +432,35 @@ Panel {
               foreground: root.foreground
               fontFamily: root.fontFamily
               onClicked: root.save({ naturalSwipe: root.get("naturalSwipe") !== true })
+            }
+
+            Column {
+              width: parent.width
+              spacing: Style.space(10)
+              visible: root.tabSwipeMapped
+
+              PanelSectionHeader {
+                text: "TAB SWIPE"
+                foreground: root.foreground
+                fontFamily: root.fontFamily
+              }
+
+              SettingDropdown {
+                width: (parent.width - Style.space(18)) / 2
+                label: "Distance Per Tab"
+                actionOptions: Model.TAB_DISTANCES
+                boundValue: root.get("tabDistance")
+                onPicked: function(v) { root.save({ tabDistance: v }) }
+              }
+
+              Text {
+                width: parent.width
+                text: "Previous Tab and Next Tab send Ctrl+PageUp / Ctrl+PageDown to the focused window. Keep swiping to cross several tabs; with previous and next on opposite directions, reversing walks back. New Tab and Close Tab send Ctrl+T and Ctrl+W, once per swipe."
+                color: root.dim
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.caption
+                wrapMode: Text.WordWrap
+              }
             }
           }
         }
