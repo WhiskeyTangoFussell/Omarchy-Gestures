@@ -13,7 +13,8 @@ documents it instead of generating config of its own.
 omarchy plugin add https://github.com/WhiskeyTangoFussell/Omarchy-Gestures --enable
 ```
 
-Needs Omarchy 4.6 or later and a multi-touch trackpad. The scripts use
+Needs Omarchy 4.6 or later and a multi-touch trackpad. Tested with Omarchy
+4.6.1, which the panel shows beside the version. The scripts use
 `hyprctl`, `jq`, `awk`, `sed` and `grep`, which ship with Omarchy.
 
 ## Where your gestures go

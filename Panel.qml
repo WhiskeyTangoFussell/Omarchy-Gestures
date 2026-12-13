@@ -245,7 +245,7 @@ Panel {
               anchors.verticalCenter: parent.verticalCenter
               spacing: Style.space(2)
 
-              // The name, with the version faded beside it.
+              // The name, with the version and target Omarchy faded beside it.
               Row {
                 width: parent.width
                 spacing: Style.space(8)
@@ -266,7 +266,7 @@ Panel {
                   id: heroVersion
                   anchors.baseline: heroName.baseline
                   textFormat: Text.PlainText
-                  text: "v" + Model.VERSION
+                  text: "v" + Model.VERSION + " (Omarchy " + Model.OMARCHY_TARGET + ")"
                   color: root.dim
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption

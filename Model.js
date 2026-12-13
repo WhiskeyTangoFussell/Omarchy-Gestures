@@ -48,6 +48,10 @@ var TAB_DISTANCES = [
 // "version": a plugin's QML cannot read its manifest.
 var VERSION = "2.0.1"
 
+// The Omarchy release this version is written and tested against, shown
+// beside the version. Update it when retesting on a newer Omarchy.
+var OMARCHY_TARGET = "4.6.1"
+
 var DRAG_MODES = [
   { value: "off",         label: "Off" },
   { value: "threefinger", label: "Three Fingers" },
