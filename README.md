@@ -82,12 +82,12 @@ do many other tabbed apps.
 browser. They fire once per swipe, so a long swipe never opens or closes more
 than one tab. A tab closed by accident comes back with Ctrl+Shift+T.
 
-Previous and next tab swipes are continuous: the first tab changes after a short distance and
-then one more for every further stretch of travel, so one long swipe crosses
-several tabs. Put *Previous tab* and *Next tab* on opposite directions of the
-same fingers (say four fingers ← and →) and they become one gesture: reverse
-the swipe without lifting and it walks back through the tabs it crossed. **Tab
-swipe → Distance per tab** sets how far each tab takes.
+Previous and next tab swipes are continuous: the first tab changes after a
+short distance and then one more for every further stretch of travel, so one
+long swipe crosses several tabs. Put *Previous tab* and *Next tab* on opposite
+directions of the same fingers (say four fingers ← and →) and they become one
+gesture: reverse the swipe without lifting and it walks back through the tabs
+it crossed. **Tab swipe → Distance per tab** sets how far each tab takes.
 
 ## Touchpad settings
 
