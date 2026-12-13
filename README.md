@@ -116,8 +116,8 @@ in the panel header turns your map on or off; off hands gestures back to
 Omarchy's defaults. Below are the three- and four-finger swipes: one choice
 for left and right and one for up and down, each covering both directions
 (Previous and Next Tab become **Switch Tabs**). Click the faded **Split**
-beside a label to set each direction on its own, and **Join** to put them
-back. Then two sections that open with a click:
+at the right of a label to set each direction on its own, and **Merge** to
+put them back. Then two sections that open with a click:
 
 - **Modifiers**: the swipes with a key held, two keys for each finger count.
 - **Settings**: Natural Scrolling and Natural Swiping, then the distance per tab,

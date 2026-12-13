@@ -190,7 +190,7 @@ function pairPatch(firstKey, secondKey, value) {
   return patch
 }
 
-// The joined choice to use when a split pair is joined again: the first
+// The joined choice to use when a split pair is merged again: the first
 // direction's action, with a tab step becoming Switch Tabs.
 function joinValue(first) {
   return (first === "tab_prev" || first === "tab_next") ? "tabs" : first

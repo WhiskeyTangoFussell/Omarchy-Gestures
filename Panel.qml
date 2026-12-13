@@ -490,7 +490,7 @@ Panel {
         width: fingerColumn.width
         spacing: Style.space(10)
 
-        // Joined: one choice for both directions, with Split beside its label.
+        // Joined: one choice for both directions, with Split at the right of its label.
         Column {
           visible: !axisColumn.isSplit
           width: parent.width
@@ -515,7 +515,7 @@ Panel {
           }
         }
 
-        // Split: one choice per direction, with Join beside the first label.
+        // Split: one choice per direction, with Merge at the right of the first label.
         Repeater {
           model: axisColumn.isSplit ? [0, 1] : []
 
@@ -530,7 +530,7 @@ Panel {
 
             AxisLabel {
               text: "Swipe " + axisColumn.modelData.arrows[halfColumn.modelData]
-              linkText: halfColumn.modelData === 0 ? "Join" : ""
+              linkText: halfColumn.modelData === 0 ? "Merge" : ""
               onLinkClicked: {
                 var patch = Model.pairPatch(axisColumn.firstKey, axisColumn.secondKey,
                                             Model.joinValue(root.get(axisColumn.firstKey)))
@@ -555,18 +555,38 @@ Panel {
     }
   }
 
-  // A dropdown's label with an optional faded link before it (Split, Join).
-  component AxisLabel: Row {
+  // A dropdown's label, with an optional faded link at the right end of the
+  // row (Split, Merge).
+  component AxisLabel: Item {
     id: axisLabel
 
     property string text: ""
     property string linkText: ""
     signal linkClicked()
 
-    spacing: Style.space(8)
+    width: parent ? parent.width : implicitWidth
+    implicitHeight: Math.max(labelText.implicitHeight, linkLabel.implicitHeight)
 
     Text {
+      id: labelText
+      anchors.left: parent.left
+      anchors.right: linkLabel.visible ? linkLabel.left : parent.right
+      anchors.rightMargin: Style.space(8)
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: axisLabel.text
+      color: Qt.darker(root.foreground, 1.4)
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
+      font.bold: true
+      elide: Text.ElideRight
+    }
+
+    Text {
+      id: linkLabel
       visible: axisLabel.linkText !== ""
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
       textFormat: Text.PlainText
       text: axisLabel.linkText
       color: linkArea.containsMouse ? Qt.darker(root.foreground, 1.4) : root.dim
@@ -583,15 +603,6 @@ Panel {
         cursorShape: Qt.PointingHandCursor
         onClicked: axisLabel.linkClicked()
       }
-    }
-
-    Text {
-      textFormat: Text.PlainText
-      text: axisLabel.text
-      color: Qt.darker(root.foreground, 1.4)
-      font.family: root.fontFamily
-      font.pixelSize: Style.font.caption
-      font.bold: true
     }
   }
 
