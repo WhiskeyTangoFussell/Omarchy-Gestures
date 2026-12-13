@@ -46,7 +46,8 @@ var MOTIONS = [
 ]
 
 // How far Slide Workspaces (Live) travels per workspace: Hyprland's
-// workspace_swipe_distance, 200, 300 (its default) or 450 pixels.
+// workspace_swipe_distance, 200, 300 (its default) or 450 pixels. A slide
+// switches after 15% of it either way (see omarchy-gestures-apply).
 var SLIDE_DISTANCES = [
   { value: "short",  label: "Short" },
   { value: "medium", label: "Medium" },

@@ -110,7 +110,7 @@
           "long"
         ],
         "defaultValue": "medium",
-        "description": "How far to swipe per workspace: 200, 300 (Hyprland's default) or 450 pixels."
+        "description": "How far to swipe per workspace: 200, 300 (Hyprland's default) or 450 pixels. A slide switches once it has gone 15% of that."
       },
       {
         "key": "tabDistance",

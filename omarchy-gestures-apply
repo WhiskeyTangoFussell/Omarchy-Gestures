@@ -377,14 +377,18 @@ if [[ $enabled == true ]]; then
   if uses workspace; then
     [[ $swipe_range == existing ]] && use_r=false || use_r=true
     [[ $swipe_forever == true ]] && forever=true || forever=false
-    # Pixels of swipe per workspace; medium is Hyprland's default.
+    # Pixels of swipe per workspace (how fast the slide moves under your
+    # fingers); medium is Hyprland's default. Whatever the distance, a slide
+    # switches once it has gone 15% of it (Hyprland waits for half), a light
+    # flick switches at any distance, and the direction is not locked, so a
+    # slide that starts the wrong way can still go back past where it began.
     case "$(get slideDistance)" in
       short) slide_distance=200 ;;
       long)  slide_distance=450 ;;
       *)     slide_distance=300 ;;
     esac
     # workspace_swipe_invert on is Hyprland's content-follows-fingers slide.
-    emit "hl.config({ gestures = { workspace_swipe_use_r = $use_r, workspace_swipe_forever = $forever, workspace_swipe_invert = $natural_swipe, workspace_swipe_distance = $slide_distance } })"
+    emit "hl.config({ gestures = { workspace_swipe_use_r = $use_r, workspace_swipe_forever = $forever, workspace_swipe_invert = $natural_swipe, workspace_swipe_distance = $slide_distance, workspace_swipe_cancel_ratio = 0.15, workspace_swipe_min_speed_to_force = 5, workspace_swipe_direction_lock = false } })"
     # The live slide drags the workspace along through Hyprland's workspaces
     # animation, which Omarchy turns off, so the swipe had nothing to show.
     # Turn it back on, as a slide, only while a swipe uses it. Keyboard

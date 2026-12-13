@@ -157,7 +157,11 @@ picks the target with the `m` selector by default, which walks only the
 workspaces that exist and wraps at the end. **Which Workspaces It Reaches: Every Workspace**
 sets `gestures:workspace_swipe_use_r` so it targets by number instead (**Only Open
 Ones** keeps the default), **Swipe Distance** sets `workspace_swipe_distance` (Short 200, Medium 300 as
-Hyprland's default, Long 450 pixels per workspace), and **Keep Going Without
+Hyprland's default, Long 450 pixels per workspace), and a slide switches once it has gone
+15% of that (`workspace_swipe_cancel_ratio = 0.15`; Hyprland waits for half),
+or on any light flick (`workspace_swipe_min_speed_to_force = 5`). Direction
+lock is off (`workspace_swipe_direction_lock = false`) so a slide that starts
+the wrong way can still cross back past where it began, and **Keep Going Without
 Lifting** sets `workspace_swipe_forever`. Omarchy turns Hyprland's `workspaces` animation
 off, and the live slide needs it to drag the workspace under your fingers, so
 while a swipe uses Slide Workspaces the block turns it back on as a slide.
