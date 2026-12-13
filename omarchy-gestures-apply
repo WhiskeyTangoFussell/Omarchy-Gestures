@@ -267,7 +267,14 @@ read -r -d '' DEFAULTS <<'JSON'
   "g3ModRight": "none",
   "g4ModKey": "shift",
   "g4ModLeft": "move_to_workspace",
-  "g4ModRight": "move_to_workspace"
+  "g4ModRight": "move_to_workspace",
+
+  "g3Mod2Key": "none",
+  "g3Mod2Left": "none",
+  "g3Mod2Right": "none",
+  "g4Mod2Key": "none",
+  "g4Mod2Left": "none",
+  "g4Mod2Right": "none"
 }
 JSON
 
@@ -307,22 +314,34 @@ for fi in 3 4; do
 done
 
 # Swipes with a key held: three and four fingers, left and right, with Shift,
-# Ctrl or Alt. Hyprland keeps them apart from the plain swipes on the same
-# fingers, so both can be mapped at once.
+# Ctrl or Alt, in two slots per finger count (Mod and Mod2). Hyprland keeps
+# them apart from the plain swipes on the same fingers, so all can be mapped
+# at once. A second slot with the same key as the first would register the
+# same gestures twice, so it is skipped.
 declare -A MODKEY
+MOD_SLOTS=(Mod Mod2)
 for fi in 3 4; do
-  case "$(get "g${fi}ModKey")" in
-    shift) MODKEY[$fi]=SHIFT ;;
-    ctrl)  MODKEY[$fi]=CTRL ;;
-    alt)   MODKEY[$fi]=ALT ;;
-    *)     MODKEY[$fi]="" ;;
-  esac
-  if [[ -n ${MODKEY[$fi]} ]]; then
-    ACTION[$fi,ModLeft]="$(get "g${fi}ModLeft")"
-    ACTION[$fi,ModRight]="$(get "g${fi}ModRight")"
+  for m in "${MOD_SLOTS[@]}"; do
+    case "$(get "g${fi}${m}Key")" in
+      shift) MODKEY[$fi,$m]=SHIFT ;;
+      ctrl)  MODKEY[$fi,$m]=CTRL ;;
+      alt)   MODKEY[$fi,$m]=ALT ;;
+      *)     MODKEY[$fi,$m]="" ;;
+    esac
+    ACTION[$fi,${m}Left]=none
+    ACTION[$fi,${m}Right]=none
+  done
+  if [[ -n ${MODKEY[$fi,Mod2]} && ${MODKEY[$fi,Mod2]} == "${MODKEY[$fi,Mod]}" ]]; then
+    MODKEY[$fi,Mod2]=""
   fi
+  for m in "${MOD_SLOTS[@]}"; do
+    if [[ -n ${MODKEY[$fi,$m]} ]]; then
+      ACTION[$fi,${m}Left]="$(get "g${fi}${m}Left")"
+      ACTION[$fi,${m}Right]="$(get "g${fi}${m}Right")"
+    fi
+  done
 done
-SLOTS=("${DIRS[@]}" ModLeft ModRight)
+SLOTS=("${DIRS[@]}" ModLeft ModRight Mod2Left Mod2Right)
 
 # ---------------------------------------------------------------------------
 # Generate the block
@@ -520,8 +539,10 @@ if [[ $enabled == true ]]; then
   done
 
   for fi in 3 4; do
-    [[ -n ${MODKEY[$fi]} ]] || continue
-    axis_gestures "$fi" horizontal left right "${ACTION[$fi,ModLeft]}" "${ACTION[$fi,ModRight]}" "${MODKEY[$fi]}"
+    for m in "${MOD_SLOTS[@]}"; do
+      [[ -n ${MODKEY[$fi,$m]} ]] || continue
+      axis_gestures "$fi" horizontal left right "${ACTION[$fi,${m}Left]}" "${ACTION[$fi,${m}Right]}" "${MODKEY[$fi,$m]}"
+    done
   done
 fi
 

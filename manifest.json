@@ -48,7 +48,13 @@
       "g4ModLeft": "move_to_workspace",
       "g4ModRight": "move_to_workspace",
       "naturalScroll": false,
-      "naturalSwipe": false
+      "naturalSwipe": false,
+      "g3Mod2Key": "none",
+      "g3Mod2Left": "none",
+      "g3Mod2Right": "none",
+      "g4Mod2Key": "none",
+      "g4Mod2Left": "none",
+      "g4Mod2Right": "none"
     },
     "schema": [
       {
@@ -443,6 +449,140 @@
         ],
         "defaultValue": "move_to_workspace",
         "description": "What a swipe does while the key is held."
+      },
+      {
+        "key": "g3Mod2Key",
+        "type": "enum",
+        "label": "Three Fingers · Second Key For Key Swipes",
+        "options": [
+          "none",
+          "shift",
+          "ctrl",
+          "alt"
+        ],
+        "defaultValue": "none",
+        "description": "A second key with its own left and right swipes. None turns them off; the same key as the first slot is ignored."
+      },
+      {
+        "key": "g3Mod2Left",
+        "type": "enum",
+        "label": "Three Fingers · Second Key + Left",
+        "options": [
+          "none",
+          "workspace_step",
+          "move_to_workspace",
+          "workspace",
+          "tab_prev",
+          "tab_next",
+          "tab_new",
+          "tab_close",
+          "console",
+          "special",
+          "menu",
+          "fullscreen",
+          "maximize",
+          "float",
+          "move_window",
+          "resize_window",
+          "close_window",
+          "zoom"
+        ],
+        "defaultValue": "none",
+        "description": "What a swipe does while the second key is held."
+      },
+      {
+        "key": "g3Mod2Right",
+        "type": "enum",
+        "label": "Three Fingers · Second Key + Right",
+        "options": [
+          "none",
+          "workspace_step",
+          "move_to_workspace",
+          "workspace",
+          "tab_prev",
+          "tab_next",
+          "tab_new",
+          "tab_close",
+          "console",
+          "special",
+          "menu",
+          "fullscreen",
+          "maximize",
+          "float",
+          "move_window",
+          "resize_window",
+          "close_window",
+          "zoom"
+        ],
+        "defaultValue": "none",
+        "description": "What a swipe does while the second key is held."
+      },
+      {
+        "key": "g4Mod2Key",
+        "type": "enum",
+        "label": "Four Fingers · Second Key For Key Swipes",
+        "options": [
+          "none",
+          "shift",
+          "ctrl",
+          "alt"
+        ],
+        "defaultValue": "none",
+        "description": "A second key with its own left and right swipes. None turns them off; the same key as the first slot is ignored."
+      },
+      {
+        "key": "g4Mod2Left",
+        "type": "enum",
+        "label": "Four Fingers · Second Key + Left",
+        "options": [
+          "none",
+          "workspace_step",
+          "move_to_workspace",
+          "workspace",
+          "tab_prev",
+          "tab_next",
+          "tab_new",
+          "tab_close",
+          "console",
+          "special",
+          "menu",
+          "fullscreen",
+          "maximize",
+          "float",
+          "move_window",
+          "resize_window",
+          "close_window",
+          "zoom"
+        ],
+        "defaultValue": "none",
+        "description": "What a swipe does while the second key is held."
+      },
+      {
+        "key": "g4Mod2Right",
+        "type": "enum",
+        "label": "Four Fingers · Second Key + Right",
+        "options": [
+          "none",
+          "workspace_step",
+          "move_to_workspace",
+          "workspace",
+          "tab_prev",
+          "tab_next",
+          "tab_new",
+          "tab_close",
+          "console",
+          "special",
+          "menu",
+          "fullscreen",
+          "maximize",
+          "float",
+          "move_window",
+          "resize_window",
+          "close_window",
+          "zoom"
+        ],
+        "defaultValue": "none",
+        "description": "What a swipe does while the second key is held."
       }
     ]
   }

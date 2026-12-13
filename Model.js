@@ -59,6 +59,23 @@ var MOD_KEYS = [
   { value: "alt",   label: "Alt" }
 ]
 
+// Settings key prefixes for the key slots: "Mod" (Key) and "Mod2" (Second Key).
+var MOD_SLOTS = ["Mod", "Mod2"]
+
+// Every action a finger count's key-held swipes are set to, skipping slots
+// with no key and a second slot that repeats the first slot's key.
+function modSlotValues(get, fingers) {
+  var out = []
+  var first = get("g" + fingers + "ModKey")
+  for (var i = 0; i < MOD_SLOTS.length; i++) {
+    var m = MOD_SLOTS[i]
+    var key = get("g" + fingers + m + "Key")
+    if (key === "none" || (m === "Mod2" && key === first)) continue
+    out.push(get("g" + fingers + m + "Left"), get("g" + fingers + m + "Right"))
+  }
+  return out
+}
+
 function modKeyLabel(value) {
   for (var i = 0; i < MOD_KEYS.length; i++) {
     if (MOD_KEYS[i].value === value) return MOD_KEYS[i].label
@@ -111,7 +128,16 @@ var DEFAULTS = {
   g3ModRight: "none",
   g4ModKey: "shift",
   g4ModLeft: "move_to_workspace",
-  g4ModRight: "move_to_workspace"
+  g4ModRight: "move_to_workspace",
+
+  // A second key slot per finger count, so two keys can each have their own
+  // left and right swipes (say Shift and Ctrl).
+  g3Mod2Key: "none",
+  g3Mod2Left: "none",
+  g3Mod2Right: "none",
+  g4Mod2Key: "none",
+  g4Mod2Left: "none",
+  g4Mod2Right: "none"
 }
 
 var GESTURE_KEYS = ["Left", "Right", "Up", "Down"]

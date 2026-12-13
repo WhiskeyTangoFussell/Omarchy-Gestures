@@ -35,8 +35,7 @@ Panel {
       for (var i = 0; i < keys.length; i++) {
         if (get(keys[i]) === "workspace") return true
       }
-      if (get("g" + n + "ModKey") !== "none"
-          && (get("g" + n + "ModLeft") === "workspace" || get("g" + n + "ModRight") === "workspace")) return true
+      if (Model.modSlotValues(get, n).indexOf("workspace") >= 0) return true
     }
     return false
   }
@@ -46,10 +45,10 @@ Panel {
     if (!gesturesOn) return false
     var fingerCounts = [3, 4]
     for (var f = 0; f < fingerCounts.length; f++) {
-      var keys = Model.slotKeys(fingerCounts[f])
-      for (var i = 0; i < 4; i++) {
-        var v = get(keys[i])
-        if (v === "tab_prev" || v === "tab_next") return true
+      var values = Model.slotKeys(fingerCounts[f]).map(function (k) { return get(k) })
+        .concat(Model.modSlotValues(get, fingerCounts[f]))
+      for (var i = 0; i < values.length; i++) {
+        if (values[i] === "tab_prev" || values[i] === "tab_next") return true
       }
     }
     return false
@@ -528,35 +527,65 @@ Panel {
       fontFamily: root.fontFamily
     }
 
-    SettingDropdown {
-      width: modColumn.width
-      label: "Key"
-      actionOptions: Model.MOD_KEYS
-      boundValue: root.get("g" + modColumn.fingers + "ModKey")
-      onPicked: function(v) {
-        var patch = {}
-        patch["g" + modColumn.fingers + "ModKey"] = v
-        root.save(patch)
-      }
-    }
-
+    // Two key slots, Key and Second Key, each with its own left and right.
     Repeater {
       model: [
-        { arrow: "←", key: "ModLeft" },
-        { arrow: "→", key: "ModRight" }
+        { slot: "Mod",  label: "Key" },
+        { slot: "Mod2", label: "Second Key" }
       ]
 
-      delegate: SettingDropdown {
+      delegate: Column {
+        id: slotColumn
+
         required property var modelData
-        readonly property string modKey: root.get("g" + modColumn.fingers + "ModKey")
-        visible: modKey !== "none"
+        readonly property string prefix: "g" + modColumn.fingers + modelData.slot
+        readonly property string modKey: root.get(prefix + "Key")
+        readonly property bool repeatsFirst: modelData.slot === "Mod2" && modKey !== "none"
+          && modKey === root.get("g" + modColumn.fingers + "ModKey")
+
         width: modColumn.width
-        label: Model.modKeyLabel(modKey) + " + Swipe " + modelData.arrow
-        boundValue: root.get("g" + modColumn.fingers + modelData.key)
-        onPicked: function(v) {
-          var patch = {}
-          patch["g" + modColumn.fingers + modelData.key] = v
-          root.save(patch)
+        spacing: Style.space(10)
+
+        SettingDropdown {
+          width: slotColumn.width
+          label: slotColumn.modelData.label
+          actionOptions: Model.MOD_KEYS
+          boundValue: slotColumn.modKey
+          onPicked: function(v) {
+            var patch = {}
+            patch[slotColumn.prefix + "Key"] = v
+            root.save(patch)
+          }
+        }
+
+        Text {
+          visible: slotColumn.repeatsFirst
+          width: slotColumn.width
+          text: "Same key as Key above, so these swipes are ignored. Pick a different key."
+          color: root.dim
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          wrapMode: Text.WordWrap
+        }
+
+        Repeater {
+          model: [
+            { arrow: "←", side: "Left" },
+            { arrow: "→", side: "Right" }
+          ]
+
+          delegate: SettingDropdown {
+            required property var modelData
+            visible: slotColumn.modKey !== "none" && !slotColumn.repeatsFirst
+            width: slotColumn.width
+            label: Model.modKeyLabel(slotColumn.modKey) + " + Swipe " + modelData.arrow
+            boundValue: root.get(slotColumn.prefix + modelData.side)
+            onPicked: function(v) {
+              var patch = {}
+              patch[slotColumn.prefix + modelData.side] = v
+              root.save(patch)
+            }
+          }
         }
       }
     }

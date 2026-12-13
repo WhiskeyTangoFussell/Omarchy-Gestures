@@ -62,10 +62,12 @@ your fingers.
 
 ## Swipes with a key held
 
-Three and four fingers each have a **Key** setting (None, Shift, Ctrl or Alt)
-and then a left and a right swipe that only fire while that key is held, with
-the same actions as plain swipes. Hyprland keeps them apart from the plain
-swipes on the same fingers, so both work at once.
+Three and four fingers each have two key slots, **Key** and **Second Key**
+(None, Shift, Ctrl or Alt), each with a left and a right swipe that only fire
+while that key is held, with the same actions as plain swipes. So one finger
+count can have, say, Shift + swipe and Ctrl + swipe. Hyprland keeps them apart
+from the plain swipes on the same fingers, so all of them work at once. A
+Second Key that repeats the first one is ignored, and the panel says so.
 
 By default **Shift + four-finger swipe ← →** moves the focused window to the
 previous or next workspace, beside the plain four-finger swipe that switches
@@ -113,7 +115,7 @@ reloads Hyprland. Below **Use Omarchy Gestures**, which switches between your
 map and Omarchy's defaults, are the three- and four-finger swipes, then two
 sections that open with a click:
 
-- **Modifiers**: the swipes with a key held, for each finger count.
+- **Modifiers**: the swipes with a key held, two keys for each finger count.
 - **Settings**: the distance per tab for Previous Tab and Next Tab swipes, and
   Natural Scrolling and Natural Swiping.
 
