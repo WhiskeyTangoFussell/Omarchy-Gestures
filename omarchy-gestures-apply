@@ -249,6 +249,7 @@ read -r -d '' DEFAULTS <<'JSON'
   "swipeRange": "numbered",
   "swipeForever": false,
   "tabDistance": "medium",
+  "windowMoveDirection": "natural",
   "naturalScroll": false,
   "naturalSwipe": false,
 
@@ -322,6 +323,7 @@ swipe_forever="$(get swipeForever)"
 [[ $(get naturalScroll) == true ]] && natural_scroll=true || natural_scroll=false
 [[ $(get naturalSwipe) == true ]] && natural_swipe=true || natural_swipe=false
 tab_distance="$(get tabDistance)"
+[[ $(get windowMoveDirection) == inverted ]] && window_move_natural=false || window_move_natural=true
 
 DIRS=(Left Right Up Down)
 declare -A ACTION
@@ -466,8 +468,11 @@ if [[ $enabled == true ]]; then
     local step="+1"
     case "$2" in left|up|pinchin) step="-1" ;; esac
     # Natural swiping: the content follows your fingers, as natural scrolling
-    # does, so swiping left brings in the next workspace.
-    if [[ $natural_swipe == true ]]; then
+    # does, so swiping left brings in the next workspace. Window To Workspace
+    # has its own setting: natural sends the window the way you push it.
+    local flip=$natural_swipe
+    [[ $1 == move_to_workspace ]] && flip=$window_move_natural
+    if [[ $flip == true ]]; then
       [[ $step == "-1" ]] && step="+1" || step="-1"
     fi
     case "$1" in

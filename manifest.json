@@ -70,7 +70,8 @@
       "g4CtrlUp": "none",
       "g4CtrlDown": "none",
       "g4CtrlHSplit": false,
-      "g4CtrlVSplit": false
+      "g4CtrlVSplit": false,
+      "windowMoveDirection": "natural"
     },
     "schema": [
       {
@@ -109,6 +110,17 @@
         ],
         "defaultValue": "medium",
         "description": "How far a swipe travels per tab when a swipe is mapped to previous or next tab. One long swipe crosses several tabs."
+      },
+      {
+        "key": "windowMoveDirection",
+        "type": "enum",
+        "label": "Window To Workspace Direction",
+        "options": [
+          "natural",
+          "inverted"
+        ],
+        "defaultValue": "natural",
+        "description": "Natural: swiping left sends the window to the next workspace. Inverted: to the previous one."
       },
       {
         "key": "naturalScroll",

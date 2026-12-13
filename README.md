@@ -118,9 +118,10 @@ for left and right and one for up and down, each covering both directions
 (Previous and Next Tab become **Switch Tabs**). Click the faded **Split**
 at the right of a label to set each direction on its own, and **Merge** to
 put them back. Under each finger count's plain swipes come its Shift + swipe
-and Ctrl + swipe rows. **Settings**, at the bottom, opens with a click: Natural
-Scrolling and Natural Swiping, then the distance per tab, which shows only
-while a swipe is set to Previous Tab or Next Tab.
+and Ctrl + swipe rows. **Settings**, at the bottom, starts open and closes with a
+click: Natural Scrolling and Natural Swiping, then **Window To Workspace**
+(Natural or Inverted: which way a swipe sends the window) and **Tab Swipe
+Distance**, each shown only while a swipe uses it.
 
 Each swipe direction has its own setting, since Omarchy's own map puts different
 actions on up and down. When both directions of an axis get the same

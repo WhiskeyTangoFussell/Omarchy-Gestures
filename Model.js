@@ -36,6 +36,15 @@ var ACTIONS = [
   { value: "zoom",              label: "Zoom Screen" }
 ]
 
+// Which way Window To Workspace sends the window. Natural: the window goes
+// the way your fingers push it, so swiping left sends it to the next
+// workspace (as Natural Swiping does for switching). Inverted: swiping left
+// sends it to the previous workspace.
+var WINDOW_MOVE_DIRECTIONS = [
+  { value: "natural",  label: "Natural" },
+  { value: "inverted", label: "Inverted" }
+]
+
 // How far a swipe travels per tab when switching tabs.
 var TAB_DISTANCES = [
   { value: "short",  label: "Short" },
@@ -119,6 +128,7 @@ var DEFAULTS = {
   swipeRange: "numbered",
   swipeForever: false,
   tabDistance: "medium",
+  windowMoveDirection: "natural",
   naturalScroll: false,
   naturalSwipe: false,
 
